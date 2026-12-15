@@ -1,3 +1,9 @@
+## [4.5.0] - 2026-12-15
+
+### ✨ New Features
+
+- **Day header format** — New `day_header_format` option on the meal plan card to shorten the day headers, which could wrap in narrow columns and misalign the days shown side by side: `long` (*Sunday, December 13*, the default), `short` (*Sunday, Dec 13*) or `weekday` (*Today*, *Tomorrow*, then the weekday only). It can be set in the *Layout* panel of the visual editor (#119).
+
 ## [4.4.1] - 2026-11-15
 
 ### 🔄 Changed
