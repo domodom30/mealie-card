@@ -1,4 +1,4 @@
-import type { HomeAssistant } from '../types';
+import type { DayHeaderFormat, HomeAssistant } from '../types';
 import { localizeForLang } from './translate.js';
 
 interface DayRange {
@@ -23,13 +23,30 @@ function parseLocalDate(dateString: string): Date {
   return new Date(year, month - 1, day);
 }
 
-function getWeekdayFormatter(language: string): Intl.DateTimeFormat {
-  let formatter = weekdayFormatters.get(language);
+const DAY_HEADER_FORMAT_OPTIONS: Record<DayHeaderFormat, Intl.DateTimeFormatOptions> = {
+  long: { weekday: 'long', month: 'long', day: 'numeric' },
+  short: { weekday: 'long', month: 'short', day: 'numeric' },
+  weekday: { weekday: 'long' },
+};
+
+function getWeekdayFormatter(language: string, format: DayHeaderFormat): Intl.DateTimeFormat {
+  const key = `${language}|${format}`;
+  let formatter = weekdayFormatters.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(language, { weekday: 'long', month: 'long', day: 'numeric' });
-    weekdayFormatters.set(language, formatter);
+    formatter = new Intl.DateTimeFormat(language, DAY_HEADER_FORMAT_OPTIONS[format]);
+    weekdayFormatters.set(key, formatter);
   }
   return formatter;
+}
+
+function daysFromToday(date: Date): number {
+  const today = new Date();
+  const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((date.getTime() - todayMidnight.getTime()) / 86_400_000);
+}
+
+function isDayHeaderFormat(format: string | undefined): format is DayHeaderFormat {
+  return format !== undefined && Object.prototype.hasOwnProperty.call(DAY_HEADER_FORMAT_OPTIONS, format);
 }
 
 export function getLocalDateString(date: Date): string {
@@ -77,15 +94,14 @@ export function formatDateRangeLabel(first: string, last: string, hass: HomeAssi
   return `${formatter.format(parseLocalDate(first))} – ${formatter.format(parseLocalDate(last))}`;
 }
 
-export function dateFormatWithDay(dateString: string, hass: HomeAssistant): string {
+export function dateFormatWithDay(dateString: string, hass: HomeAssistant, format?: DayHeaderFormat): string {
+  const language = hass.locale?.language ?? 'en';
+  const headerFormat = isDayHeaderFormat(format) ? format : 'long';
   const date = parseLocalDate(dateString);
+  const offset = daysFromToday(date);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  if (offset === 0) return localizeForLang(language, 'common.today');
+  if (offset === 1 && headerFormat === 'weekday') return localizeForLang(language, 'common.tomorrow');
 
-  if (date.getTime() === today.getTime()) {
-    return localizeForLang(hass.locale?.language ?? 'en', 'common.today');
-  }
-
-  return getWeekdayFormatter(hass.locale?.language ?? 'en').format(date);
+  return getWeekdayFormatter(language, headerFormat).format(date);
 }

@@ -160,6 +160,7 @@ recipes_columns: 2
 | `days_to_show` | number | No | - | **Deprecated**, kept for backward compatibility. Number of days starting from `day_offset`; use a range in `day_offset` instead. Existing configs keep working, and opening the editor rewrites them to the equivalent range |
 | `days_layout` | string | No | `vertical` | Layout of the day sections (`vertical` = stacked, `horizontal` = side by side) |
 | `days_columns` | number | No | `2` | Number of day columns when `days_layout: horizontal`. Falls back to a single column when the card is narrower than 420px |
+| `day_header_format` | string | No | `long` | Format of the day headers: `long` (`Sunday, December 13`), `short` (`Sunday, Dec 13`) or `weekday` (`Today`, `Tomorrow`, `Monday`). Today's header always reads `Today`. Useful for narrow side-by-side layouts |
 | `entry_types` | list | No | `[]` | Meal types to display (`breakfast`, `lunch`, `dinner`, `side`, `dessert`, `drink`, `snack`). Empty = all types |
 | `show_image` | boolean | No | `false` | Display recipe images. Needs `url` or `image_url` — see [Recipe images](#recipe-images) |
 | `show_rating` | boolean | No | `false` | Display recipe star ratings |

@@ -47,6 +47,7 @@ export const DEFAULT_MEALPLAN_CONFIG: Partial<MealieMealplanCardConfig> = {
   entry_types: [],
   recipes_layout: 'vertical',
   days_layout: 'vertical',
+  day_header_format: 'long',
   day_offset: 0,
   recipes_columns: 2,
   days_columns: 2,

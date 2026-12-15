@@ -356,7 +356,7 @@ export class MealieMealplanCard extends MealieBaseCard {
   private _renderDayHeader(date: string) {
     return html`
       <div class="card-header-row">
-        <div class="date-label">${dateFormatWithDay(date, this.hass)}</div>
+        <div class="date-label">${dateFormatWithDay(date, this.hass, this.config.day_header_format)}</div>
         <div class="header-actions">${this.renderActionsMenu(this._dayActions(date), 'cards.day_actions')}</div>
       </div>
     `;

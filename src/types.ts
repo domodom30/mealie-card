@@ -50,6 +50,7 @@ export type ValueChangedEvent<T> = CustomEvent<{ value: T }>;
 export const ENTRY_TYPES = ['breakfast', 'lunch', 'dinner', 'side', 'dessert', 'drink', 'snack'] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 export type LayoutType = 'horizontal' | 'vertical';
+export type DayHeaderFormat = 'long' | 'short' | 'weekday';
 export const RECIPE_SORT_ORDERS = ['none', 'name', 'rating', 'random'] as const;
 export type RecipeSortOrder = (typeof RECIPE_SORT_ORDERS)[number];
 
@@ -103,6 +104,7 @@ export interface MealieMealplanCardConfig extends BaseMealieCardConfig, DisplayO
   entry_types?: string[];
   recipes_layout: LayoutType;
   days_layout?: LayoutType;
+  day_header_format?: DayHeaderFormat;
   days_to_show?: number;
   day_offset?: number | string;
   recipes_columns?: number;

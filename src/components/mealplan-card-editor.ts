@@ -68,6 +68,20 @@ export class MealieMealplanCardEditor extends BaseMealieCardEditor<MealieMealpla
       },
     };
 
+    const dayHeaderFormatField = {
+      name: 'day_header_format',
+      selector: {
+        select: {
+          mode: 'dropdown',
+          options: [
+            { value: 'long', label: this.localize('editor.day_header_format_long') },
+            { value: 'short', label: this.localize('editor.day_header_format_short') },
+            { value: 'weekday', label: this.localize('editor.day_header_format_weekday') },
+          ],
+        },
+      },
+    };
+
     return [
       {
         type: 'expandable',
@@ -76,6 +90,7 @@ export class MealieMealplanCardEditor extends BaseMealieCardEditor<MealieMealpla
         schema: [
           daysRangeField,
           layoutModeField,
+          dayHeaderFormatField,
           ...(this.config.days_layout === 'horizontal' ? [this._columnsField('days_columns')] : []),
           ...(this.config.recipes_layout === 'horizontal' ? [this._columnsField('recipes_columns')] : []),
         ],
@@ -148,6 +163,7 @@ export class MealieMealplanCardEditor extends BaseMealieCardEditor<MealieMealpla
           days_columns: String(this.config.days_columns ?? 2),
           recipes_columns: String(this.config.recipes_columns ?? 2),
           layout_mode: this._layoutMode(),
+          day_header_format: this.config.day_header_format ?? 'long',
         }}
         .schema=${this._schemaLayout}
         .computeLabel=${this._computeLayoutLabel}
@@ -182,6 +198,7 @@ export class MealieMealplanCardEditor extends BaseMealieCardEditor<MealieMealpla
     const labels: Record<string, string> = {
       day_offset: this.localize('editor.days_range'),
       layout_mode: this.localize('editor.layout_mode'),
+      day_header_format: this.localize('editor.day_header_format'),
       days_columns: this.localize('editor.days_columns'),
       recipes_columns: this.localize('editor.recipes_columns'),
     };
