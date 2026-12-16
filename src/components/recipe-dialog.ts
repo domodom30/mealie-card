@@ -214,7 +214,7 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
   };
 
   private _ingredientText(ingredient: RecipeIngredient): string {
-    return formatIngredientText(ingredient, this._scale, false, this._lang);
+    return formatIngredientText(ingredient, this._scale, true, this._lang);
   }
 
   private _toggleShoppingIngredient(index: number): void {

@@ -151,7 +151,7 @@ export class MealieCookMode extends LocalizableMixin(LitElement) {
   }
 
   private _renderIngredient(index: number): TemplateResult {
-    const text = formatIngredientText(this._ingredients[index], this.scale, false, this._lang);
+    const text = formatIngredientText(this._ingredients[index], this.scale, true, this._lang);
     return renderCheckableIngredient(text, this.checkedIngredients.has(index), () => this._toggleIngredient(index));
   }
 
