@@ -1,3 +1,15 @@
+## [4.6.0] - 2027-01-01
+
+### ✨ New Features
+
+- **Ingredient notes** — The notes of an ingredient are now shown in parentheses, for example *200 g flour (sifted)*, in the recipe dialog and in cooking mode.
+
+### 🔄 Changed
+
+- **Recipe dialog layout** — On wide screens, the image sits next to the description, rating and tags, and the ingredients are shown in a column to the left of the steps. Times are displayed as chips and steps are numbered. On narrow screens, everything stacks in a single column. The content width is capped at 1200 px and can be changed with the `--mealie-dialog-content-max-width` theme variable.
+
+---
+
 ## [4.5.0] - 2026-12-15
 
 ### ✨ New Features
