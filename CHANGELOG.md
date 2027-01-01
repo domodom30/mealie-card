@@ -1,3 +1,11 @@
+## [4.6.1] - 2027-01-01
+
+### 🐛 Bug Fixes
+
+- **Recipe dialog ingredients** — On wide screens, the ingredients column now stays visible while you scroll through the steps. A long list of ingredients scrolls on its own, below its title and the servings control.
+
+---
+
 ## [4.6.0] - 2027-01-01
 
 ### ✨ New Features

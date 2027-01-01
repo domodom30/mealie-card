@@ -741,6 +741,17 @@ const e=globalThis,i=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
       align-items: start;
       gap: var(--ha-space-8, 32px);
     }
+
+    .two-columns .recipe-ingredients-section {
+      position: sticky;
+      top: 0;
+      max-height: calc(100dvh - 180px);
+    }
+
+    .two-columns .recipe-ingredients-section .recipe-section-content {
+      min-height: 0;
+      overflow-y: auto;
+    }
   }
 
   .detail-image {
@@ -1469,7 +1480,7 @@ const e=globalThis,i=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
     color: var(--text-accent-color, var(--text-primary-color));
     font-weight: var(--ha-font-weight-medium, 500);
   }
-`,yr="4.6.0";var br=Object.defineProperty,wr=(e,i,t,a)=>{for(var s,r=void 0,n=e.length-1;n>=0;n--)(s=e[n])&&(r=s(i,t,r)||r);return r&&br(i,t,r),r};class $r extends(Ja(ne)){constructor(){super(...arguments),this._computeLabel=e=>this.fieldLabels()[e.name]??e.name}setConfig(e){this.config={...e}}integrationFields(){return[{name:"config_entry_id",selector:{config_entry:{integration:"mealie"}}}]}fieldLabels(){return{config_entry_id:this.localize("editor.integration")}}get _schemaTop(){return[{type:"expandable",title:this.localize("editor.integration"),icon:"mdi:connection",schema:this.integrationFields()}]}_commitConfig(e){this.config=e,Va(this,"config-changed",{config:e})}_setValue(e,i){this._commitConfig({...this.config,[e]:i})}_valueChanged(e){this._commitConfig({...e.detail.value})}renderEditorLoading(){return F`<div>${this.localize("editor.loading")}</div>`}renderTopForm(){return F`
+`,yr="4.6.1";var br=Object.defineProperty,wr=(e,i,t,a)=>{for(var s,r=void 0,n=e.length-1;n>=0;n--)(s=e[n])&&(r=s(i,t,r)||r);return r&&br(i,t,r),r};class $r extends(Ja(ne)){constructor(){super(...arguments),this._computeLabel=e=>this.fieldLabels()[e.name]??e.name}setConfig(e){this.config={...e}}integrationFields(){return[{name:"config_entry_id",selector:{config_entry:{integration:"mealie"}}}]}fieldLabels(){return{config_entry_id:this.localize("editor.integration")}}get _schemaTop(){return[{type:"expandable",title:this.localize("editor.integration"),icon:"mdi:connection",schema:this.integrationFields()}]}_commitConfig(e){this.config=e,Va(this,"config-changed",{config:e})}_setValue(e,i){this._commitConfig({...this.config,[e]:i})}_valueChanged(e){this._commitConfig({...e.detail.value})}renderEditorLoading(){return F`<div>${this.localize("editor.loading")}</div>`}renderTopForm(){return F`
       <ha-form
         .hass=${this.hass}
         .data=${this.config}
