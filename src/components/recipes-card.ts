@@ -1,7 +1,14 @@
 import type { MealieRecipe, MealieRecipeCardConfig, RecipeCardAction, RecipeLike, RecipeSortOrder, ValueChangedEvent } from '../types';
 import { html, nothing, TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
-import { DEFAULT_RECIPE_CONFIG, DEFAULT_RESULT_LIMIT, FAVORITES_FETCH_LIMIT, normalizeRecipeConfig, SEARCH_DEBOUNCE_MS } from '../config.card.js';
+import {
+  DEFAULT_RECIPE_CONFIG,
+  DEFAULT_RESULT_LIMIT,
+  FAVORITES_FETCH_LIMIT,
+  NEW_CARD_PAGE_SIZE,
+  normalizeRecipeConfig,
+  SEARCH_DEBOUNCE_MS,
+} from '../config.card.js';
 import { getMealieRecipes, getRecipeFavorites } from '../utils/mealie-api.js';
 import { imageBaseUrls } from '../utils/mealie-url.js';
 import { FAVORITE_SAVED, FAVORITE_TOGGLED, RECIPE_RATED, RECIPES_UPDATED, subscribeMealieEvent, type MealieSignalName, type Unsubscribe } from '../utils/events.js';
@@ -284,7 +291,7 @@ export class MealieRecipeCard extends MealieBaseCard {
   }
 
   public static getStubConfig(): MealieRecipeCardConfig {
-    return { ...DEFAULT_RECIPE_CONFIG } as MealieRecipeCardConfig;
+    return { ...DEFAULT_RECIPE_CONFIG, page_size: NEW_CARD_PAGE_SIZE } as MealieRecipeCardConfig;
   }
 
   protected render() {

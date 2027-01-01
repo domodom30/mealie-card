@@ -12,6 +12,7 @@ import { runTimerDoneAction } from '../utils/timer-done-action.js';
 import './cook-timers';
 
 const STALE_AFTER_MS = 30000;
+const MAX_CARD_SIZE = 50;
 
 export abstract class MealieBaseCard extends RecipeRenderMixin(LitElement) {
   @property({ attribute: false }) public hass!: HomeAssistant;
@@ -27,10 +28,17 @@ export abstract class MealieBaseCard extends RecipeRenderMixin(LitElement) {
   private _rawHass?: HomeAssistant;
   private _localizedHass?: HomeAssistant;
 
-  protected readonly timerStore = new CookTimerStore((timer) => {
-    fireEvent(this, 'hass-notification', { message: this.localize('dialog.timer_done', '{timer}', timer.label) });
+  private readonly _onTimerDone = (timer: CookTimer): void => {
+    this._notify(this.localize('dialog.timer_done', '{timer}', timer.label));
     void this._runTimerDoneAction(timer);
-  });
+  };
+
+  protected timerStore = new CookTimerStore(this._onTimerDone);
+
+  private _notify(message: string): void {
+    const target = this.isConnected ? this : (document.querySelector<HTMLElement>('home-assistant') ?? this);
+    fireEvent(target, 'hass-notification', { message });
+  }
 
   private async _runTimerDoneAction(timer: CookTimer): Promise<void> {
     const duration = formatSpokenDuration(timer.seconds, this.hass?.locale?.language ?? 'en');
@@ -42,7 +50,7 @@ export abstract class MealieBaseCard extends RecipeRenderMixin(LitElement) {
         recipe: timer.recipe ?? '',
       });
     } catch (error) {
-      fireEvent(this, 'hass-notification', { message: `${this.localize('error.timer_action_failed')}: ${this.localizeError(error)}` });
+      this._notify(`${this.localize('error.timer_action_failed')}: ${this.localizeError(error)}`);
     }
   }
 
@@ -73,7 +81,7 @@ export abstract class MealieBaseCard extends RecipeRenderMixin(LitElement) {
   }
 
   public getCardSize(): number {
-    return 1 + (this.itemCount() || 1) * 2;
+    return Math.min(MAX_CARD_SIZE, 1 + (this.itemCount() || 1) * 2);
   }
 
   public getGridOptions() {
@@ -232,7 +240,6 @@ export abstract class MealieBaseCard extends RecipeRenderMixin(LitElement) {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
-    this.timerStore.suspend();
     this._unsubscribers.forEach((unsubscribe) => unsubscribe());
     this._unsubscribers = [];
     this._watchSignature = '';
@@ -243,6 +250,9 @@ export abstract class MealieBaseCard extends RecipeRenderMixin(LitElement) {
 
   protected willUpdate(changedProps: Map<string, unknown>): void {
     super.willUpdate(changedProps);
+    if (changedProps.has('config') && this.config) {
+      this.timerStore = CookTimerStore.forOwner(JSON.stringify(this.config), this.timerStore, this._onTimerDone);
+    }
     if (changedProps.has('hass') && this.hass) {
       this._maybeRefreshOnEntityChange();
     }

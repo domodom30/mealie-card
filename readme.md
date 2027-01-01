@@ -258,7 +258,7 @@ show_total_time: true
 | `mealie_group_slug` | string | No | `home` | Group segment of the Mealie recipe URL (`/g/{group}/r/{slug}`). Only matters for unauthenticated access |
 | `language` | string | No | HA language | Language of the card (e.g. `fr-CA`, `fr-BE`). Overrides the Home Assistant language, useful for regional variants HA doesn't offer |
 | `result_limit` | number | No | `9999` | Maximum number of recipes to display. The default shows all recipes; the visual editor accepts 1–100. Ignored when `page_size` is set |
-| `page_size` | number | No | `0` | Recipes per page. When set, the card loads every recipe and shows them page by page with previous / next buttons; search, filters, sorting and *surprise me* then apply to all recipes. `0` disables pagination (the visual editor accepts 0–100) |
+| `page_size` | number | No | `0` | Recipes per page. When set, the card loads every recipe and shows them page by page with previous / next buttons; search, filters, sorting and *surprise me* then apply to all recipes. `0` disables pagination (the visual editor accepts 0–100). Cards added from the dashboard card picker start with `24`, which keeps the dashboard fast with many recipes |
 | `show_search` | boolean | No | `false` | Display the search bar to filter recipes |
 | `show_favorites_only` | boolean | No | `false` | Display only recipes marked as favorites in Mealie. Without the favorites actions, all recipes are displayed with a notice — see [optional actions](#optional-actions) |
 | `show_favorite` | boolean | No | `false` | Display the favorite (heart) button on recipe cards. Requires the favorites actions — see [optional actions](#optional-actions) |
@@ -432,7 +432,7 @@ On touch screens, swipe left or right to change step.
 - **Step ingredients** — When the Mealie recipe links ingredients to a step, they are listed under the step and scaled to the servings selected in the dialog.
 - **Ingredient checklist** — In cooking mode, ingredients can be checked off as they are used; *All ingredients* opens the full list. The checklist is kept while the dialog stays on the same recipe.
 - **Ingredients to a shopping list** — In the recipe view, check the missing ingredients and press *Add N ingredients to the list*: they are added to the Mealie shopping list with quantities scaled to the selected servings. The list set in `default_shopping_list_id` is used when found; otherwise a list selector is shown when there are several lists.
-- **Timers** — Durations found in the step text (for example *10-12 minutes* or *1 h 30 min*) appear as buttons that start a timer. Any other duration can be added with the *Timer* button. A short alarm, a notification and a vibration (on supported devices) signal the end of a timer. Timers run in the browser: they keep running when the dialog is closed and are then shown at the top of the card. Stay on the dashboard view that contains the card: when you switch to another view, the alarm only rings once you come back, and reloading the page removes the timers.
+- **Timers** — Durations found in the step text (for example *10-12 minutes* or *1 h 30 min*) appear as buttons that start a timer. Any other duration can be added with the *Timer* button. A short alarm, a notification and a vibration (on supported devices) signal the end of a timer. Timers run in the browser: they keep running when the dialog is closed and are then shown at the top of the card. They also ring while you browse other Home Assistant pages in the same tab, and are shown again when you come back to the card. Reloading the page removes them.
 - **Timer alarm on a speaker** — With `timer_done_action`, the end of a timer can also be announced by Home Assistant, see below.
 - **Screen kept awake** — The screen does not go to sleep while cooking mode is open. This relies on the browser Screen Wake Lock API, which is only available when Home Assistant is served over HTTPS.
 
@@ -451,7 +451,7 @@ timer_done_action:
     message: "{recipe}, step {step}: timer {timer} is done"
 ```
 
-Any action works, for example `media_player.play_media` with a sound file or `notify.mobile_app_<phone>`. The timer runs in the browser, so the dashboard view showing the card must stay open until the timer ends.
+Any action works, for example `media_player.play_media` with a sound file or `notify.mobile_app_<phone>`. The timer runs in the browser, so Home Assistant must stay open in the tab or app where the timer was started until it ends.
 
 ### Not available yet
 

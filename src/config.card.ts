@@ -15,6 +15,7 @@ export const DEFAULT_RESULT_LIMIT = 9999;
 export const FAVORITES_FETCH_LIMIT = 9999;
 export const ADD_RECIPE_RESULT_LIMIT = 30;
 export const MAX_PAGE_SIZE = 100;
+export const NEW_CARD_PAGE_SIZE = 24;
 export const SEARCH_DEBOUNCE_MS = 300;
 export const DEFAULT_RECIPE_TAP_ACTION: PressAction<RecipeCardAction> = 'view_recipe';
 export const DEFAULT_RECIPE_HOLD_ACTION: PressAction<RecipeCardAction> = 'add_to_mealplan';

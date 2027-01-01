@@ -158,3 +158,18 @@ describe('favorites only', () => {
     expect(recipeNames(card)).toHaveLength(2);
   });
 });
+
+describe('large collections', () => {
+  it('limits the card size reported to the dashboard', async () => {
+    const indexes = Array.from({ length: 60 }, (_, index) => index);
+    const card = await mountCard(createFakeHass({ onCall: () => recipesResponse(...indexes) }));
+    expect(recipeNames(card)).toHaveLength(60);
+    expect(card.getCardSize()).toBe(50);
+  });
+
+  it('paginates the cards added from the picker, not the existing ones', async () => {
+    const response = { onCall: () => recipesResponse(...Array.from({ length: 30 }, (_, index) => index)) };
+    expect(recipeNames(await mountCard(createFakeHass(response), { ...MealieRecipeCard.getStubConfig(), config_entry_id: 'entry' }))).toHaveLength(24);
+    expect(recipeNames(await mountCard(createFakeHass(response)))).toHaveLength(30);
+  });
+});

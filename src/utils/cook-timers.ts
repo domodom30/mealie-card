@@ -20,14 +20,26 @@ export const COOK_TIMERS_CHANGED = 'cook-timers-changed';
 const TICK_MS = 1000;
 const TIMER_DONE_VIBRATION = [300, 150, 300];
 
+type TimerDoneHandler = (timer: CookTimer) => void;
+
+const activeStores = new Map<string, CookTimerStore>();
+
 export class CookTimerStore extends EventTarget {
   private _timers: readonly CookTimer[] = [];
   private _nextId = 0;
   private _tickHandle?: ReturnType<typeof setInterval>;
+  private _ownerKey = '';
   private readonly _alarm = new TimerAlarm();
 
-  constructor(private readonly _onDone: (timer: CookTimer) => void) {
+  constructor(private _onDone: TimerDoneHandler) {
     super();
+  }
+
+  public static forOwner(ownerKey: string, current: CookTimerStore, onDone: TimerDoneHandler): CookTimerStore {
+    const store = current.timers.length ? current : (activeStores.get(ownerKey) ?? current);
+    store._onDone = onDone;
+    store._changeOwnerKey(ownerKey);
+    return store;
   }
 
   public get timers(): readonly CookTimer[] {
@@ -52,17 +64,29 @@ export class CookTimerStore extends EventTarget {
     if (this._hasRunningTimer()) this._startTicking();
   }
 
-  public suspend(): void {
-    this._stopTicking();
+  private _changeOwnerKey(ownerKey: string): void {
+    if (ownerKey === this._ownerKey) return;
+    this._unregister();
+    this._ownerKey = ownerKey;
+    this._register();
   }
 
-  public dispose(): void {
-    this._stopTicking();
-    this._alarm.dispose();
+  private _register(): void {
+    if (this._timers.length) activeStores.set(this._ownerKey, this);
+  }
+
+  private _unregister(): void {
+    if (activeStores.get(this._ownerKey) === this) activeStores.delete(this._ownerKey);
   }
 
   private _setTimers(timers: readonly CookTimer[]): void {
     this._timers = timers;
+    if (timers.length) {
+      this._register();
+    } else {
+      this._unregister();
+      this._alarm.dispose();
+    }
     this.dispatchEvent(new Event(COOK_TIMERS_CHANGED));
   }
 
