@@ -48,10 +48,10 @@ Displays a Mealie shopping list to check off, add to and clean up.
 - ✏️ **Edit Meal Plan** - Change the date, meal type, recipe or note of an existing entry
 - 🎲 **Random Meal** - Fill a meal slot with a randomly picked recipe
 - 📥 **Recipe Import** - Import a recipe into Mealie from a URL
-- 🛒 **Shopping List** - Add a recipe's ingredients to a Mealie shopping list, or every recipe of the displayed meal plan at once
-- ❤️ **Favorites** - Toggle recipes as favorites and optionally show only favorited recipes
+- 🛒 **Shopping List** - Add a recipe's ingredients to a Mealie shopping list, or every recipe of the displayed meal plan at once (see [optional actions](#optional-actions))
+- ❤️ **Favorites** - Toggle recipes as favorites and optionally show only favorited recipes (see [optional actions](#optional-actions))
 - 🖼️ **Images** - Optional recipe image display, loaded from Mealie or served by Home Assistant from a local folder
-- ⭐ **Ratings** - Interactive star ratings, editable directly from the cards and the recipe dialog
+- ⭐ **Ratings** - Star ratings, editable directly from the cards and the recipe dialog when the integration allows it (see [optional actions](#optional-actions))
 - 🍽️ **Servings** - Display recipe servings and yield quantity
 - ⏱️ **Preparation Time** - Display prep, cooking, and total time
 - 🖱️ **Recipe Dialog** - Click a recipe to open a detailed dialog (ingredients to check and add to a shopping list, instructions, link to the original source)
@@ -88,11 +88,25 @@ Mealie Card is available in the default HACS store.
 
 ## Prerequisites
 
-- **Home Assistant 2025.1.0** or higher
+- **Home Assistant 2026.3.0** or higher, 2026.9.0 or higher recommended
 - **Mealie Integration** configured in Home Assistant
 - A working **Mealie** instance
 
 > **Important**: These cards require the Mealie integration to be installed and configured in Home Assistant. Use `config_entry_id` to link the card to your integration — the visual editor lets you pick it from a list.
+
+### Optional actions
+
+The cards only show a feature when your Mealie integration provides the action it needs. The integration bundled with Home Assistant does not provide all of them: the features marked *No* below stay hidden unless you use a Mealie integration that adds the action.
+
+| Feature | Required action | Bundled with Home Assistant |
+|---------|-----------------|-----------------------------|
+| Edit a meal plan entry | `mealie.update_mealplan` | Yes, in 2026.9.0 and higher |
+| Delete a meal plan entry | `mealie.delete_mealplan` | Yes, in 2026.9.0 and higher |
+| Add a recipe or the whole meal plan to a shopping list | `mealie.add_recipe_to_shopping_list` | No |
+| Rate a recipe | `mealie.rate_recipe` | No, ratings are read-only |
+| Favorites | `mealie.get_recipe_favorites`, `mealie.add_recipe_favorite`, `mealie.remove_recipe_favorite` | No |
+
+Checking ingredients in the recipe dialog and adding them to a shopping list works with the bundled integration. You can see the actions available on your system in **Developer tools** → **Actions**.
 
 ## Configuration
 
@@ -163,7 +177,7 @@ recipes_columns: 2
 | `day_header_format` | string | No | `long` | Format of the day headers: `long` (`Sunday, December 13`), `short` (`Sunday, Dec 13`) or `weekday` (`Today`, `Tomorrow`, `Monday`). Today's header always reads `Today`. Useful for narrow side-by-side layouts |
 | `entry_types` | list | No | `[]` | Meal types to display (`breakfast`, `lunch`, `dinner`, `side`, `dessert`, `drink`, `snack`). Empty = all types |
 | `show_image` | boolean | No | `false` | Display recipe images. Needs `url` or `image_url` — see [Recipe images](#recipe-images) |
-| `show_rating` | boolean | No | `false` | Display recipe star ratings |
+| `show_rating` | boolean | No | `false` | Display recipe star ratings. They are read-only without the `rate_recipe` action — see [optional actions](#optional-actions) |
 | `show_servings` | boolean | No | `false` | Display recipe servings and yield quantity; the servings badge is hidden when the yield already states the same number (*8 mini-baguettes*) |
 | `show_description` | boolean | No | `false` | Display recipe descriptions |
 | `show_categories` | boolean | No | `false` | Display recipe categories |
@@ -241,8 +255,8 @@ show_total_time: true
 | `result_limit` | number | No | `9999` | Maximum number of recipes to display. The default shows all recipes; the visual editor accepts 1–100. Ignored when `page_size` is set |
 | `page_size` | number | No | `0` | Recipes per page. When set, the card loads every recipe and shows them page by page with previous / next buttons; search, filters, sorting and *surprise me* then apply to all recipes. `0` disables pagination (the visual editor accepts 0–100) |
 | `show_search` | boolean | No | `false` | Display the search bar to filter recipes |
-| `show_favorites_only` | boolean | No | `false` | Display only recipes marked as favorites in Mealie |
-| `show_favorite` | boolean | No | `false` | Display the favorite (heart) button on recipe cards |
+| `show_favorites_only` | boolean | No | `false` | Display only recipes marked as favorites in Mealie. Without the favorites actions, all recipes are displayed — see [optional actions](#optional-actions) |
+| `show_favorite` | boolean | No | `false` | Display the favorite (heart) button on recipe cards. Requires the favorites actions — see [optional actions](#optional-actions) |
 | `show_import_button` | boolean | No | `false` | Display the button to import a recipe from a URL |
 | `show_category_filters` | boolean | No | `false` | Display the categories of the loaded recipes as chips; tapping chips keeps only the recipes that have all the selected ones. The chips are collapsed behind a filter button in the toolbar (a badge shows how many are active); when collapsed, only the selected chips stay visible with a *Clear filters* link |
 | `show_tag_filters` | boolean | No | `false` | Display the tags of the loaded recipes as chips; can be combined with `show_category_filters` |
@@ -257,7 +271,7 @@ show_total_time: true
 | `recipe_hold_action` | string | No | `add_to_mealplan` | Action when long-pressing a recipe (500 ms): same values as `recipe_tap_action` |
 | `recipe_double_tap_action` | string | No | `none` | Action when double-tapping a recipe: same values as `recipe_tap_action`. When set, a single tap waits 250 ms to tell it apart from a double tap |
 | `show_image` | boolean | No | `false` | Display recipe images. Needs `url` or `image_url` — see [Recipe images](#recipe-images) |
-| `show_rating` | boolean | No | `false` | Display recipe star ratings |
+| `show_rating` | boolean | No | `false` | Display recipe star ratings. They are read-only without the `rate_recipe` action — see [optional actions](#optional-actions) |
 | `show_servings` | boolean | No | `false` | Display recipe servings and yield quantity; the servings badge is hidden when the yield already states the same number (*8 mini-baguettes*) |
 | `show_description` | boolean | No | `false` | Display recipe descriptions |
 | `show_categories` | boolean | No | `false` | Display recipe categories |
@@ -413,7 +427,7 @@ On touch screens, swipe left or right to change step.
 - **Step ingredients** — When the Mealie recipe links ingredients to a step, they are listed under the step and scaled to the servings selected in the dialog.
 - **Ingredient checklist** — In cooking mode, ingredients can be checked off as they are used; *All ingredients* opens the full list. The checklist is kept while the dialog stays on the same recipe.
 - **Ingredients to a shopping list** — In the recipe view, check the missing ingredients and press *Add N ingredients to the list*: they are added to the Mealie shopping list with quantities scaled to the selected servings. The list set in `default_shopping_list_id` is used when found; otherwise a list selector is shown when there are several lists. This relies on the Mealie todo entities, so it works without the `add_recipe_to_shopping_list` service.
-- **Timers** — Durations found in the step text (for example *10-12 minutes* or *1 h 30 min*) appear as buttons that start a timer. Any other duration can be added with the *Timer* button. A short alarm, a notification and a vibration (on supported devices) signal the end of a timer. Timers run in the browser: they keep running when the dialog is closed and are then shown at the top of the card, but stop if the page is reloaded.
+- **Timers** — Durations found in the step text (for example *10-12 minutes* or *1 h 30 min*) appear as buttons that start a timer. Any other duration can be added with the *Timer* button. A short alarm, a notification and a vibration (on supported devices) signal the end of a timer. Timers run in the browser: they keep running when the dialog is closed and are then shown at the top of the card. Stay on the dashboard view that contains the card: when you switch to another view, the alarm only rings once you come back, and reloading the page removes the timers.
 - **Timer alarm on a speaker** — With `timer_done_action`, the end of a timer can also be announced by Home Assistant, see below.
 - **Screen kept awake** — The screen does not go to sleep while cooking mode is open. This relies on the browser Screen Wake Lock API, which is only available when Home Assistant is served over HTTPS.
 
@@ -432,11 +446,13 @@ timer_done_action:
     message: "{recipe}, step {step}: timer {timer} is done"
 ```
 
-Any action works, for example `media_player.play_media` with a sound file or `notify.mobile_app_<phone>`. The timer runs in the browser, so the page showing the card must stay open until the timer ends.
+Any action works, for example `media_player.play_media` with a sound file or `notify.mobile_app_<phone>`. The timer runs in the browser, so the dashboard view showing the card must stay open until the timer ends.
 
 ### Not available yet
 
-Some features need data or actions that the Home Assistant Mealie integration does not expose yet, so the cards cannot offer them: nutrition facts, cookbooks, marking a recipe as cooked, opening a recipe by voice and AI-assisted import.
+Some features need data or actions that the Home Assistant Mealie integration does not expose yet, so the cards cannot offer them: cookbooks, marking a recipe as cooked, opening a recipe by voice and AI-assisted import.
+
+Nutrition facts are provided by the integration since Home Assistant 2026.10.0, but the cards do not display them yet.
 
 ### Get Help
 

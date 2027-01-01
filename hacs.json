@@ -2,5 +2,6 @@
   "name": "Mealie Card",
   "render_readme": true,
   "filename": "mealie-card.js",
-  "content_in_root": false
+  "content_in_root": false,
+  "homeassistant": "2026.3.0"
 }

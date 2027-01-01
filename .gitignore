@@ -11,5 +11,9 @@ CLAUDE.md
 # Claude local settings (personal overrides)
 .claude/
 
+# Local tool data
+.playwright-mcp/
+.serena/
+
 # Build sourcemaps (npm run dev)
 dist/*.map
