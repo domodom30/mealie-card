@@ -34,7 +34,8 @@
     "dessert": "Dessert",
     "drink": "Drank",
     "snack": "Snack",
-    "search_placeholder": "Recepten zoeken..."
+    "search_placeholder": "Recepten zoeken...",
+    "retry": "Opnieuw proberen"
   },
   "dialog": {
     "add_to_mealplan": "Toevoegen aan maaltijdplan",
@@ -123,7 +124,8 @@
     "error_updating_mealplan": "Fout bij bijwerken van maaltijdplan",
     "no_shopping_list": "Geen Mealie-boodschappenlijst gevonden. Selecteer er een in de kaartinstellingen",
     "error_updating_shopping_list": "Fout bij het bijwerken van de boodschappenlijst",
-    "timer_action_failed": "Actie bij einde timer mislukt"
+    "timer_action_failed": "Actie bij einde timer mislukt",
+    "favorites_unavailable": "Uw Mealie-integratie ondersteunt geen favorieten. Alle recepten worden weergegeven"
   },
   "editor": {
     "integration": "Mealie integration",

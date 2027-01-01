@@ -34,7 +34,8 @@
     "dessert": "Dolce",
     "drink": "Bevanda",
     "snack": "Spuntino",
-    "search_placeholder": "Cerca ricette..."
+    "search_placeholder": "Cerca ricette...",
+    "retry": "Riprova"
   },
   "dialog": {
     "add_to_mealplan": "Aggiungi al piano pasti",
@@ -123,7 +124,8 @@
     "error_updating_mealplan": "Errore durante l'aggiornamento del piano pasti",
     "no_shopping_list": "Nessuna lista della spesa Mealie trovata. Selezionane una nelle impostazioni della scheda",
     "error_updating_shopping_list": "Errore durante l'aggiornamento della lista della spesa",
-    "timer_action_failed": "Azione di fine timer non riuscita"
+    "timer_action_failed": "Azione di fine timer non riuscita",
+    "favorites_unavailable": "La tua integrazione Mealie non supporta i preferiti. Vengono mostrate tutte le ricette"
   },
   "editor": {
     "integration": "Mealie integration",

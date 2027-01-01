@@ -3,12 +3,14 @@ export const RECIPES_UPDATED = 'mealie-recipes-updated';
 export const SHOPPING_LIST_UPDATED = 'mealie-shopping-list-updated';
 export const RECIPE_RATED = 'mealie-recipe-rated';
 export const FAVORITE_TOGGLED = 'mealie-favorite-toggled';
+export const FAVORITE_SAVED = 'mealie-favorite-saved';
 
 export type MealieSignalName = typeof MEALPLAN_UPDATED | typeof RECIPES_UPDATED | typeof SHOPPING_LIST_UPDATED;
 
 export interface MealieEventDetail {
   [RECIPE_RATED]: { slug: string; rating: number };
   [FAVORITE_TOGGLED]: { slug: string; favorite: boolean };
+  [FAVORITE_SAVED]: { slug: string; favorite: boolean };
 }
 
 export type MealieEventName = keyof MealieEventDetail;

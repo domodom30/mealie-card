@@ -188,6 +188,7 @@ export interface ShoppingListItem {
 
 export interface HassEntityRegistryEntry {
   platform?: string;
+  translation_key?: string;
   config_entry_id?: string | null;
   device_id?: string | null;
 }

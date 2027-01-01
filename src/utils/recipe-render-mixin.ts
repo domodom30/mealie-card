@@ -2,8 +2,9 @@ import type { HomeAssistant } from '../types';
 import { fireEvent } from './fire-event.js';
 import { html, LitElement, nothing, TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
 import type { BaseMealieCardConfig, DisplayOptions, DropdownSelectEvent, RecipeLike, TimeRow } from '../types';
-import { RECIPE_RATED, FAVORITE_TOGGLED, emitMealieEvent } from './events.js';
+import { RECIPE_RATED, FAVORITE_SAVED, FAVORITE_TOGGLED, emitMealieEvent } from './events.js';
 import { formatRecipeTime, formatRecipeYield, recipeYieldCount, type RecipeTimeKind } from './format.js';
 import { labelKinds, recipeLabels } from './recipe-labels.js';
 import { rateRecipe, addRecipeFavorite, removeRecipeFavorite } from './mealie-api.js';
@@ -85,19 +86,22 @@ export function renderRecipeImageTemplate(
 
   const onExhausted = isImageInferredFromId(recipe) && opts.onImageMissing ? opts.onImageMissing : onRecipeImageError;
 
-  return html`
-    <div class="${opts.containerClass} image-loading">
-      <img
-        src=${sources[0]}
-        alt=${recipe.name ?? recipe.title ?? ''}
-        class="${opts.imgClass}"
-        loading="lazy"
-        decoding="async"
-        @load=${onRecipeImageLoad}
-        @error=${nextImageSourceOnError(sources, onExhausted)}
-      />
-    </div>
-  `;
+  return html`${keyed(
+    sources.join('|'),
+    html`
+      <div class="${opts.containerClass} image-loading">
+        <img
+          src=${sources[0]}
+          alt=${recipe.name ?? recipe.title ?? ''}
+          class="${opts.imgClass}"
+          loading="lazy"
+          decoding="async"
+          @load=${onRecipeImageLoad}
+          @error=${nextImageSourceOnError(sources, onExhausted)}
+        />
+      </div>
+    `
+  )}`;
 }
 
 export const RecipeRenderMixin = <T extends Constructor<LitElement>>(superClass: T) => {
@@ -275,6 +279,7 @@ export const RecipeRenderMixin = <T extends Constructor<LitElement>>(superClass:
 
       try {
         await (newFav ? addRecipeFavorite(this.hass, slug, configEntryId ?? undefined) : removeRecipeFavorite(this.hass, slug, configEntryId ?? undefined));
+        emitMealieEvent(FAVORITE_SAVED, { slug, favorite: newFav });
       } catch {
         this._favorites = new Map(this._favorites).set(slug, current);
         emitMealieEvent(FAVORITE_TOGGLED, { slug, favorite: current });

@@ -34,7 +34,8 @@
     "dessert": "Dessert",
     "drink": "Drink",
     "snack": "Snack",
-    "search_placeholder": "Search recipes..."
+    "search_placeholder": "Search recipes...",
+    "retry": "Retry"
   },
   "dialog": {
     "add_to_mealplan": "Add to meal plan",
@@ -123,7 +124,8 @@
     "error_updating_mealplan": "Error updating meal plan",
     "no_shopping_list": "No Mealie shopping list found. Select one in the card settings",
     "error_updating_shopping_list": "Error updating the shopping list",
-    "timer_action_failed": "Timer end action failed"
+    "timer_action_failed": "Timer end action failed",
+    "favorites_unavailable": "Your Mealie integration does not support favorites. All recipes are displayed"
   },
   "editor": {
     "integration": "Mealie integration",

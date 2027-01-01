@@ -4,7 +4,7 @@ import { state } from 'lit/decorators.js';
 import { DEFAULT_RECIPE_CONFIG, DEFAULT_RESULT_LIMIT, FAVORITES_FETCH_LIMIT, normalizeRecipeConfig, SEARCH_DEBOUNCE_MS } from '../config.card.js';
 import { getMealieRecipes, getRecipeFavorites } from '../utils/mealie-api.js';
 import { imageBaseUrls } from '../utils/mealie-url.js';
-import { FAVORITE_TOGGLED, RECIPE_RATED, RECIPES_UPDATED, subscribeMealieEvent, type MealieSignalName, type Unsubscribe } from '../utils/events.js';
+import { FAVORITE_SAVED, FAVORITE_TOGGLED, RECIPE_RATED, RECIPES_UPDATED, subscribeMealieEvent, type MealieSignalName, type Unsubscribe } from '../utils/events.js';
 import { MealieBaseCard } from './base-card';
 import { buildCardActions, pressHandlers, visibleMenuActions, type ActionHandlers } from '../utils/card-actions.js';
 import { hasPressHandler } from '../utils/recipe-press.js';
@@ -16,6 +16,7 @@ import './recipe-search';
 import './recipe-import-dialog';
 import './shopping-list-dialog';
 
+const RECIPE_COUNT_TRANSLATION_KEY = 'recipes';
 const RECIPE_MENU_ORDER: readonly RecipeCardAction[] = ['add_to_mealplan', 'add_to_shopping_list', 'view_recipe'];
 
 function compareByName(a: MealieRecipe, b: MealieRecipe): number {
@@ -69,6 +70,9 @@ export class MealieRecipeCard extends MealieBaseCard {
           this.recipes = this._visibleFavoriteRecipes();
         }
       }),
+      subscribeMealieEvent(FAVORITE_SAVED, ({ slug, favorite }) => {
+        if (favorite && this._isMissingFromFavorites(slug)) this._reload();
+      }),
     ];
   }
 
@@ -86,7 +90,16 @@ export class MealieRecipeCard extends MealieBaseCard {
   }
 
   protected watchedEntityIds(): string[] {
-    return this.findMealieEntities('sensor').filter((id) => id.endsWith('_recipes'));
+    return this.findMealieEntities('sensor').filter((id) => this._isRecipeCountSensor(id));
+  }
+
+  private _isRecipeCountSensor(entityId: string): boolean {
+    const translationKey = this.hass?.entities?.[entityId]?.translation_key;
+    return translationKey ? translationKey === RECIPE_COUNT_TRANSLATION_KEY : entityId.endsWith(`_${RECIPE_COUNT_TRANSLATION_KEY}`);
+  }
+
+  private _isMissingFromFavorites(slug: string): boolean {
+    return !!this.config?.show_favorites_only && !this._favoriteRecipesCache?.some((recipe) => recipe.slug === slug);
   }
 
   protected itemCount(): number {
@@ -344,9 +357,14 @@ export class MealieRecipeCard extends MealieBaseCard {
     return html`
       <ha-card>
         ${this.renderCookTimers()}
-        <div class="card-content">${this._renderToolbar()} ${this._renderFilters()} ${content}</div>
+        <div class="card-content">${this._renderFavoritesNotice()} ${this._renderToolbar()} ${this._renderFilters()} ${content}</div>
       </ha-card>
     `;
+  }
+
+  private _renderFavoritesNotice(): TemplateResult | typeof nothing {
+    if (!this.hass || !this.config.show_favorites_only || this.supports('favorites')) return nothing;
+    return html`<ha-alert alert-type="info">${this.localize('error.favorites_unavailable')}</ha-alert>`;
   }
 
   private _renderToolbar(): TemplateResult | typeof nothing {

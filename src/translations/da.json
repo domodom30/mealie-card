@@ -34,7 +34,8 @@
     "dessert": "Dessert",
     "drink": "Drik",
     "snack": "Snack",
-    "search_placeholder": "Søg opskrifter..."
+    "search_placeholder": "Søg opskrifter...",
+    "retry": "Prøv igen"
   },
   "dialog": {
     "add_to_mealplan": "Tilføj til måltidsplan",
@@ -123,7 +124,8 @@
     "error_updating_mealplan": "Fejl ved opdatering af måltidsplan",
     "no_shopping_list": "Ingen Mealie-indkøbsliste fundet. Vælg en i kortets indstillinger",
     "error_updating_shopping_list": "Fejl ved opdatering af indkøbslisten",
-    "timer_action_failed": "Handling ved timerens afslutning mislykkedes"
+    "timer_action_failed": "Handling ved timerens afslutning mislykkedes",
+    "favorites_unavailable": "Din Mealie-integration understøtter ikke favoritter. Alle opskrifter vises"
   },
   "editor": {
     "integration": "Mealie integration",

@@ -175,6 +175,10 @@ export abstract class MealieBaseCard extends RecipeRenderMixin(LitElement) {
     const missedSignal = revision !== this._seenRevision;
     this._seenRevision = revision;
 
+    if (this.error) {
+      this._reload();
+      return;
+    }
     if (!this._initialized) return;
     if (missedSignal || Date.now() - this._lastLoadedAt >= STALE_AFTER_MS) this._reload();
   }
@@ -274,7 +278,12 @@ export abstract class MealieBaseCard extends RecipeRenderMixin(LitElement) {
   }
 
   protected renderErrorAlert(): TemplateResult {
-    return html`<ha-alert alert-type="error">${this.error}</ha-alert>`;
+    return html`
+      <ha-alert alert-type="error">
+        ${this.error}
+        <ha-button slot="action" size="s" appearance="plain" @click=${() => this._reload()}>${this.localize('common.retry')}</ha-button>
+      </ha-alert>
+    `;
   }
 
   protected renderLoading(): TemplateResult {

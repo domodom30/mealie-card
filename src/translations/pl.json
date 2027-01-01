@@ -34,7 +34,8 @@
     "dessert": "Deser",
     "drink": "Napój",
     "snack": "Przekąska",
-    "search_placeholder": "Szukaj przepisów..."
+    "search_placeholder": "Szukaj przepisów...",
+    "retry": "Spróbuj ponownie"
   },
   "dialog": {
     "add_to_mealplan": "Dodaj do planu posiłków",
@@ -123,7 +124,8 @@
     "error_updating_mealplan": "Błąd podczas aktualizacji planu posiłków",
     "no_shopping_list": "Nie znaleziono listy zakupów Mealie. Wybierz ją w ustawieniach karty",
     "error_updating_shopping_list": "Błąd podczas aktualizacji listy zakupów",
-    "timer_action_failed": "Akcja po zakończeniu minutnika nie powiodła się"
+    "timer_action_failed": "Akcja po zakończeniu minutnika nie powiodła się",
+    "favorites_unavailable": "Twoja integracja Mealie nie obsługuje ulubionych. Wyświetlane są wszystkie przepisy"
   },
   "editor": {
     "integration": "Mealie integration",

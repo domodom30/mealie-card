@@ -34,7 +34,8 @@
     "dessert": "Desert",
     "drink": "Băutură",
     "snack": "Gustare",
-    "search_placeholder": "Caută rețete..."
+    "search_placeholder": "Caută rețete...",
+    "retry": "Reîncearcă"
   },
   "dialog": {
     "add_to_mealplan": "Adaugă la planul de mese",
@@ -123,7 +124,8 @@
     "error_updating_mealplan": "Eroare la actualizarea planului de mese",
     "no_shopping_list": "Nu a fost găsită nicio listă de cumpărături Mealie. Selectează una în setările cardului",
     "error_updating_shopping_list": "Eroare la actualizarea listei de cumpărături",
-    "timer_action_failed": "Acțiunea de la terminarea cronometrului a eșuat"
+    "timer_action_failed": "Acțiunea de la terminarea cronometrului a eșuat",
+    "favorites_unavailable": "Integrarea Mealie nu acceptă favorite. Sunt afișate toate rețetele"
   },
   "editor": {
     "integration": "Mealie integration",

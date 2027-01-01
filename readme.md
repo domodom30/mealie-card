@@ -255,7 +255,7 @@ show_total_time: true
 | `result_limit` | number | No | `9999` | Maximum number of recipes to display. The default shows all recipes; the visual editor accepts 1–100. Ignored when `page_size` is set |
 | `page_size` | number | No | `0` | Recipes per page. When set, the card loads every recipe and shows them page by page with previous / next buttons; search, filters, sorting and *surprise me* then apply to all recipes. `0` disables pagination (the visual editor accepts 0–100) |
 | `show_search` | boolean | No | `false` | Display the search bar to filter recipes |
-| `show_favorites_only` | boolean | No | `false` | Display only recipes marked as favorites in Mealie. Without the favorites actions, all recipes are displayed — see [optional actions](#optional-actions) |
+| `show_favorites_only` | boolean | No | `false` | Display only recipes marked as favorites in Mealie. Without the favorites actions, all recipes are displayed with a notice — see [optional actions](#optional-actions) |
 | `show_favorite` | boolean | No | `false` | Display the favorite (heart) button on recipe cards. Requires the favorites actions — see [optional actions](#optional-actions) |
 | `show_import_button` | boolean | No | `false` | Display the button to import a recipe from a URL |
 | `show_category_filters` | boolean | No | `false` | Display the categories of the loaded recipes as chips; tapping chips keeps only the recipes that have all the selected ones. The chips are collapsed behind a filter button in the toolbar (a badge shows how many are active); when collapsed, only the selected chips stay visible with a *Clear filters* link |

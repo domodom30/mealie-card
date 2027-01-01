@@ -34,7 +34,8 @@
     "dessert": "Dessert",
     "drink": "Boisson",
     "snack": "Collation",
-    "search_placeholder": "Rechercher une recette..."
+    "search_placeholder": "Rechercher une recette...",
+    "retry": "Réessayer"
   },
   "dialog": {
     "add_to_mealplan": "Ajouter la recette au planning",
@@ -123,7 +124,8 @@
     "error_updating_mealplan": "Erreur lors de la mise à jour du repas",
     "no_shopping_list": "Aucune liste de courses Mealie trouvée. Sélectionnez-en une dans les paramètres de la carte",
     "error_updating_shopping_list": "Erreur lors de la mise à jour de la liste de courses",
-    "timer_action_failed": "Échec de l'action de fin de minuteur"
+    "timer_action_failed": "Échec de l'action de fin de minuteur",
+    "favorites_unavailable": "Votre intégration Mealie ne gère pas les favoris. Toutes les recettes sont affichées"
   },
   "editor": {
     "integration": "Intégration Mealie",

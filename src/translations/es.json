@@ -34,7 +34,8 @@
     "dessert": "Postre",
     "drink": "Bebida",
     "snack": "Merienda",
-    "search_placeholder": "Buscar recetas..."
+    "search_placeholder": "Buscar recetas...",
+    "retry": "Reintentar"
   },
   "dialog": {
     "add_to_mealplan": "Añadir al plan de comidas",
@@ -123,7 +124,8 @@
     "error_updating_mealplan": "Error al actualizar el plan de comidas",
     "no_shopping_list": "No se encontró ninguna lista de la compra de Mealie. Selecciona una en los ajustes de la tarjeta",
     "error_updating_shopping_list": "Error al actualizar la lista de la compra",
-    "timer_action_failed": "Error en la acción de fin de temporizador"
+    "timer_action_failed": "Error en la acción de fin de temporizador",
+    "favorites_unavailable": "Su integración de Mealie no admite favoritos. Se muestran todas las recetas"
   },
   "editor": {
     "integration": "Mealie integration",

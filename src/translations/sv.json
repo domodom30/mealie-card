@@ -34,7 +34,8 @@
     "dessert": "Efterrätt",
     "drink": "Dryck",
     "snack": "Mellanmål",
-    "search_placeholder": "Sök recept..."
+    "search_placeholder": "Sök recept...",
+    "retry": "Försök igen"
   },
   "dialog": {
     "add_to_mealplan": "Lägg till i måltidsplanen",
@@ -123,7 +124,8 @@
     "error_updating_mealplan": "Fel när måltidsplanen skulle uppdateras",
     "no_shopping_list": "Ingen Mealie-inköpslista hittades. Välj en i kortets inställningar",
     "error_updating_shopping_list": "Fel vid uppdatering av inköpslistan",
-    "timer_action_failed": "Åtgärden vid timerns slut misslyckades"
+    "timer_action_failed": "Åtgärden vid timerns slut misslyckades",
+    "favorites_unavailable": "Din Mealie-integration stöder inte favoriter. Alla recept visas"
   },
   "editor": {
     "integration": "Mealie-integration",
