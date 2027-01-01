@@ -9,7 +9,7 @@ import { fireEvent } from '../utils/fire-event.js';
 import { formatIngredientText } from '../utils/format.js';
 import { renderCheckableIngredient, renderIngredientSectionTitle } from '../utils/ingredient-render.js';
 import { LocalizableMixin } from '../utils/localize-mixin.js';
-import { extractStepDurations, formatCountdown, type StepDuration } from '../utils/step-timers.js';
+import { formatCountdown, stepTimerSuggestions, type StepDuration } from '../utils/step-timers.js';
 import { ScreenWakeLock } from '../utils/wake-lock.js';
 import './cook-timers';
 
@@ -217,7 +217,7 @@ export class MealieCookMode extends LocalizableMixin(LitElement) {
 
   private _renderTimerControls(step: RecipeInstruction): TemplateResult | typeof nothing {
     if (!this.timerStore) return nothing;
-    const suggestions = extractStepDurations(step.text, this._lang);
+    const suggestions = stepTimerSuggestions(step, this._lang);
     return html`
       <div class="cook-timer-controls">
         ${suggestions.map((duration) => this._renderTimerSuggestion(duration))}

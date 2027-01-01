@@ -1,5 +1,6 @@
 import type { EntryType, RecipeIngredient, RecipeLike, RecipeUnit } from '../types.js';
 import { ENTRY_TYPES } from '../types.js';
+import { parseWholeDuration } from './duration-parser.js';
 import { localizeForLang } from './translate.js';
 
 const FRACTIONS: readonly [number, string][] = [
@@ -16,54 +17,10 @@ const FRACTIONS: readonly [number, string][] = [
 
 const FRACTION_TOLERANCE = 0.02;
 
-interface TimePatterns {
-  hourPattern: RegExp;
-  minutePattern: RegExp;
-}
-
-const timePatternsByLang = new Map<string, TimePatterns>();
-
-function escapeRegExp(term: string): string {
-  return term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function buildTimePatterns(lang: string): TimePatterns {
-  const hourTerms = [localizeForLang(lang, 'time.hour'), localizeForLang(lang, 'time.hours')].filter(Boolean).map(escapeRegExp);
-  const minuteTerms = [localizeForLang(lang, 'time.minute'), localizeForLang(lang, 'time.minutes')].filter(Boolean).map(escapeRegExp);
-
-  return {
-    hourPattern: new RegExp(`(\\d+)\\s*(?:${hourTerms.join('|')})`, 'i'),
-    minutePattern: new RegExp(`(\\d+)\\s*(?:${minuteTerms.join('|')})`, 'i'),
-  };
-}
-
-function getTimePatterns(lang: string): TimePatterns {
-  let patterns = timePatternsByLang.get(lang);
-  if (!patterns) {
-    patterns = buildTimePatterns(lang);
-    timePatternsByLang.set(lang, patterns);
-  }
-  return patterns;
-}
-
 export function formatTime(time: string | null, lang: string = 'en'): string {
-  if (!time) return '';
-
-  const formatted = time.toLowerCase().trim();
-  const { hourPattern, minutePattern } = getTimePatterns(lang);
-
-  const hourMatch = formatted.match(hourPattern);
-  const minuteMatch = formatted.match(minutePattern);
-
-  if (!hourMatch && !minuteMatch) {
-    return formatted.replace(/\s+/g, ' ').trim();
-  }
-
-  const parts: string[] = [];
-  if (hourMatch) parts.push(`${hourMatch[1]} ${localizeForLang(lang, 'time.hour_short')}`);
-  if (minuteMatch) parts.push(`${minuteMatch[1]} ${localizeForLang(lang, 'time.minute_short')}`);
-
-  return parts.join(' ');
+  const text = time?.replace(/\s+/g, ' ').trim() ?? '';
+  const seconds = parseWholeDuration(text, lang);
+  return seconds && seconds % 60 === 0 ? formatDuration(seconds, lang) : text;
 }
 
 export function formatDuration(seconds: number, lang: string = 'en'): string {
@@ -128,16 +85,22 @@ export function entryTypeOptions(localize: (key: string) => string): { value: En
   return ENTRY_TYPES.map((value) => ({ value, label: localize(`common.${value}`) }));
 }
 
-function formatQuantity(n: number, lang: string = 'en'): string {
-  const whole = Math.floor(n);
-  const decimal = n - whole;
-  if (decimal < FRACTION_TOLERANCE) return whole > 0 ? String(whole) : '0';
-  const match = FRACTIONS.find(([val]) => Math.abs(decimal - val) < FRACTION_TOLERANCE);
-  if (match) return whole > 0 ? `${whole} ${match[1]}` : match[1];
-  return new Intl.NumberFormat(lang, { maximumFractionDigits: 2, useGrouping: false }).format(n);
+function formatDecimal(n: number, lang: string): string {
+  const precision = n < 0.1 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 2 };
+  return new Intl.NumberFormat(lang, { ...precision, useGrouping: false }).format(n);
 }
 
-function getUnitName(unit: RecipeUnit | string | null | undefined): string {
+function formatQuantity(n: number, lang: string, allowFractions: boolean): string {
+  if (!allowFractions) return formatDecimal(n, lang);
+  const whole = Math.floor(n);
+  const decimal = n - whole;
+  if (whole > 0 && decimal < FRACTION_TOLERANCE) return String(whole);
+  const match = FRACTIONS.find(([val]) => Math.abs(decimal - val) < FRACTION_TOLERANCE);
+  if (match) return whole > 0 ? `${whole} ${match[1]}` : match[1];
+  return formatDecimal(n, lang);
+}
+
+function getUnitName(unit: RecipeUnit | string | null | undefined, plural: boolean): string {
   if (!unit) return '';
   if (typeof unit === 'string') {
     if (unit.trimStart().startsWith('{')) {
@@ -158,17 +121,31 @@ function getUnitName(unit: RecipeUnit | string | null | undefined): string {
     }
     return unit;
   }
-  if (unit.use_abbreviation && unit.abbreviation) return unit.abbreviation;
-  return unit.name ?? '';
+  const abbreviation = (plural && unit.plural_abbreviation) || unit.abbreviation;
+  if (unit.use_abbreviation && abbreviation) return abbreviation;
+  return (plural && unit.plural_name) || (unit.name ?? '');
+}
+
+function allowsFractions(unit: RecipeIngredient['unit']): boolean {
+  return !unit || typeof unit === 'string' || unit.fraction !== false;
+}
+
+function usesPluralFood(quantity: number, hasUnit: boolean, lang: string): boolean {
+  if (quantity > 0 && quantity <= 1) return false;
+  return !hasUnit || !lang.startsWith('en');
+}
+
+function getFoodName(food: RecipeIngredient['food'], plural: boolean): string {
+  return (plural && food?.plural_name) || (food?.name ?? '');
 }
 
 export function formatIngredientText(ing: RecipeIngredient, scale: number = 1, appendNote: boolean = true, lang: string = 'en'): string {
-  const unitName = getUnitName(ing.unit);
-  const hasQty = ing.quantity != null && ing.quantity !== 0;
+  const quantity = (ing.quantity ?? 0) * scale;
+  if (!quantity && !ing.food?.name) return ing.note || ing.display || '';
 
-  if (!hasQty && !ing.food?.name) return ing.note ?? ing.display ?? '';
-
-  const qtyStr = hasQty ? formatQuantity((ing.quantity as number) * scale, lang) : null;
-  const text = [qtyStr, unitName || null, ing.food?.name ?? null].filter(Boolean).join(' ');
-  return appendNote && ing.note ? `${text} (${ing.note})` : text;
+  const unitName = quantity ? getUnitName(ing.unit, quantity > 1) : '';
+  const foodName = getFoodName(ing.food, usesPluralFood(quantity, !!unitName, lang));
+  const text = [quantity ? formatQuantity(quantity, lang, allowsFractions(ing.unit)) : '', unitName, foodName].filter(Boolean).join(' ');
+  if (!appendNote || !ing.note) return text;
+  return foodName ? `${text} (${ing.note})` : `${text} ${ing.note}`;
 }

@@ -20,19 +20,22 @@ describe('formatTime', () => {
     ['30 minutes', 'en', '30 min'],
     ['2 hours', 'en', '2 h'],
     ['1 hour 30 minutes', 'en', '1 h 30 min'],
+    ['1 hour 30 min', 'en', '1 h 30 min'],
+    ['1.5 hours', 'en', '1 h 30 min'],
+    ['1 1/2 hours', 'en', '1 h 30 min'],
     ['1 heure 15 minutes', 'fr', '1 h 15 min'],
-    ['Overnight', 'en', 'overnight'],
-    [null, 'en', ''],
+    ['1h30', 'fr', '1 h 30 min'],
+    ['30 minutes', 'fr', '30 min'],
   ])('formats %s in %s', (time, lang, expected) => {
     expect(formatTime(time, lang)).toBe(expected);
   });
 
-  it.fails('A07: keeps abbreviated minutes', () => {
-    expect(formatTime('1 hour 30 min', 'en')).toBe('1 h 30 min');
+  it.each(['Overnight', '10-15 minutes', 'about 30 minutes', '1 day 2 hours', '45 seconds', '30'])('keeps "%s" as written', (time) => {
+    expect(formatTime(time, 'en')).toBe(time);
   });
 
-  it.fails('A07: does not read the decimals of 1.5 hours as 5 hours', () => {
-    expect(formatTime('1.5 hours', 'en')).not.toBe('5 h');
+  it('accepts a missing time', () => {
+    expect(formatTime(null, 'en')).toBe('');
   });
 });
 
@@ -110,12 +113,46 @@ describe('formatIngredientText', () => {
     expect(formatIngredientText(ingredient({ quantity: null, display: 'salt' }))).toBe('salt');
   });
 
-  it.fails('A17: does not round a small quantity down to zero', () => {
-    expect(formatIngredientText(ingredient({ quantity: 0.01, unit: { name: 'kg' }, food: { name: 'yeast' } }))).toBe('0.01 kg yeast');
+  it('ignores an empty note', () => {
+    expect(formatIngredientText(ingredient({ quantity: 0, note: '', display: 'salt' }))).toBe('salt');
   });
 
-  it.fails('A17: uses the plural names', () => {
-    const eggs = ingredient({ quantity: 3, food: { name: 'egg', plural_name: 'eggs' } });
-    expect(formatIngredientText(eggs)).toBe('3 eggs');
+  it('joins the free text directly when there is no food', () => {
+    expect(formatIngredientText(ingredient({ quantity: 2, unit: { name: 'cup' }, note: 'flour' }))).toBe('2 cup flour');
+  });
+
+  it.each([
+    [0.01, '0.01 kg yeast'],
+    [0.004, '0.004 kg yeast'],
+  ])('does not round %d down to zero', (quantity, expected) => {
+    expect(formatIngredientText(ingredient({ quantity, unit: { name: 'kg' }, food: { name: 'yeast' } }))).toBe(expected);
+  });
+
+  it('displays decimals when the unit does not allow fractions', () => {
+    const butter = { quantity: 0.25, food: { name: 'butter' } };
+    expect(formatIngredientText(ingredient({ ...butter, unit: { name: 'kg', fraction: false } }))).toBe('0.25 kg butter');
+    expect(formatIngredientText(ingredient({ ...butter, unit: { name: 'cup', fraction: true } }))).toBe('¼ cup butter');
+  });
+
+  describe('plurals', () => {
+    const egg = { name: 'egg', plural_name: 'eggs' };
+    const cup = { name: 'cup', plural_name: 'cups', abbreviation: 'c', plural_abbreviation: 'cs' };
+
+    it('follows the scaled quantity', () => {
+      expect(formatIngredientText(ingredient({ quantity: 1, food: egg }))).toBe('1 egg');
+      expect(formatIngredientText(ingredient({ quantity: 1, food: egg }), 3)).toBe('3 eggs');
+      expect(formatIngredientText(ingredient({ quantity: 4, food: egg }), 0.25)).toBe('1 egg');
+    });
+
+    it('applies to the unit and its abbreviation', () => {
+      expect(formatIngredientText(ingredient({ quantity: 2, unit: cup, food: { name: 'milk' } }))).toBe('2 cups milk');
+      expect(formatIngredientText(ingredient({ quantity: 2, unit: { ...cup, use_abbreviation: true }, food: { name: 'milk' } }))).toBe('2 cs milk');
+    });
+
+    it('handles the food after a unit like Mealie does in each language', () => {
+      const potatoes = { quantity: 200, unit: { name: 'g' }, food: { name: 'pomme de terre', plural_name: 'pommes de terre' } };
+      expect(formatIngredientText(ingredient(potatoes), 1, true, 'fr')).toBe('200 g pommes de terre');
+      expect(formatIngredientText(ingredient(potatoes), 1, true, 'en')).toBe('200 g pomme de terre');
+    });
   });
 });

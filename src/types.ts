@@ -232,6 +232,7 @@ export interface RecipeInstruction {
   title?: string | null;
   instruction_id?: string;
   ingredient_references?: string[];
+  duration_seconds?: number | null;
 }
 
 interface BaseRecipeData {
