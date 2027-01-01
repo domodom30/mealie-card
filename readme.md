@@ -48,7 +48,7 @@ Displays a Mealie shopping list to check off, add to and clean up.
 - ✏️ **Edit Meal Plan** - Change the date, meal type, recipe or note of an existing entry
 - 🎲 **Random Meal** - Fill a meal slot with a randomly picked recipe
 - 📥 **Recipe Import** - Import a recipe into Mealie from a URL
-- 🛒 **Shopping List** - Add a recipe's ingredients to a Mealie shopping list, or every recipe of the displayed meal plan at once (see [optional actions](#optional-actions))
+- 🛒 **Shopping List** - Add a recipe's ingredients to a Mealie shopping list, or every recipe of the displayed meal plan at once
 - ❤️ **Favorites** - Toggle recipes as favorites and optionally show only favorited recipes (see [optional actions](#optional-actions))
 - 🖼️ **Images** - Optional recipe image display, loaded from Mealie or served by Home Assistant from a local folder
 - ⭐ **Ratings** - Star ratings, editable directly from the cards and the recipe dialog when the integration allows it (see [optional actions](#optional-actions))
@@ -102,11 +102,16 @@ The cards only show a feature when your Mealie integration provides the action i
 |---------|-----------------|-----------------------------|
 | Edit a meal plan entry | `mealie.update_mealplan` | Yes, in 2026.9.0 and higher |
 | Delete a meal plan entry | `mealie.delete_mealplan` | Yes, in 2026.9.0 and higher |
-| Add a recipe or the whole meal plan to a shopping list | `mealie.add_recipe_to_shopping_list` | No |
 | Rate a recipe | `mealie.rate_recipe` | No, ratings are read-only |
 | Favorites | `mealie.get_recipe_favorites`, `mealie.add_recipe_favorite`, `mealie.remove_recipe_favorite` | No |
 
-Checking ingredients in the recipe dialog and adding them to a shopping list works with the bundled integration. You can see the actions available on your system in **Developer tools** → **Actions**.
+Shopping lists work with the bundled integration. The cards use the most precise action available:
+
+1. `mealie.add_recipe_to_shopping_list` adds a whole recipe at once. It is not bundled with Home Assistant.
+2. `mealie.add_ingredient`, bundled with Home Assistant 2026.11.0 and higher, adds the ingredients one by one with their food, unit and quantity.
+3. Otherwise, the ingredients are added as text, which Mealie tries to recognize.
+
+You can see the actions available on your system in **Developer tools** → **Actions**.
 
 ## Configuration
 
@@ -190,10 +195,10 @@ recipes_columns: 2
 | `show_random_button` | boolean | No | `true` | Show *random meal* in each day's ⋮ menu. Only shown if the Mealie integration exposes the `set_random_mealplan` service |
 | `show_note_button` | boolean | No | `true` | Show *add note* in each day's ⋮ menu |
 | `show_navigation` | boolean | No | `false` | Show a bar with previous / next buttons to browse the meal plan by periods of the size set in `day_offset`, and a button to come back to today |
-| `show_plan_shopping_button` | boolean | No | `false` | Show a button that adds every recipe of the displayed days to a shopping list (a recipe planned twice is added twice). Also requires the `add_recipe_to_shopping_list` service |
+| `show_plan_shopping_button` | boolean | No | `false` | Show a button that adds every recipe of the displayed days to a shopping list (a recipe planned twice is added twice) |
 | `show_recipe_menu` | boolean | No | `true` | Show the ⋮ menu button on each meal. Hide it to rely on gestures only. The keyboard only triggers `recipe_tap_action`, so keep the menu if other actions must stay reachable without a pointer |
 | `show_view_recipe_button` | boolean | No | `true` | Show *view recipe* in each recipe's ⋮ menu |
-| `show_shopping_list_button` | boolean | No | `true` | Show *add to shopping list* in each recipe's ⋮ menu. Also requires the `add_recipe_to_shopping_list` service |
+| `show_shopping_list_button` | boolean | No | `true` | Show *add to shopping list* in each recipe's ⋮ menu |
 | `show_edit_mealplan_button` | boolean | No | `true` | Show *edit mealplan entry* in each recipe's ⋮ menu. Also requires the `update_mealplan` service |
 | `show_delete_mealplan_button` | boolean | No | `true` | Show *delete from mealplan* in each recipe's ⋮ menu. Also requires the `delete_mealplan` service |
 | `default_shopping_list_id` | string | No | `""` | Shopping list pre-selected when adding a recipe to a shopping list |
@@ -265,7 +270,7 @@ show_total_time: true
 | `show_recipe_menu` | boolean | No | `true` | Show the ⋮ menu button on each recipe. Hide it to rely on gestures only. The keyboard only triggers `recipe_tap_action`, so keep the menu if other actions must stay reachable without a pointer |
 | `show_view_recipe_button` | boolean | No | `true` | Show *view recipe* in each recipe's ⋮ menu |
 | `show_add_to_mealplan_button` | boolean | No | `true` | Show *add to meal plan* in each recipe's ⋮ menu |
-| `show_shopping_list_button` | boolean | No | `true` | Show *add to shopping list* in each recipe's ⋮ menu. Also requires the `add_recipe_to_shopping_list` service |
+| `show_shopping_list_button` | boolean | No | `true` | Show *add to shopping list* in each recipe's ⋮ menu |
 | `default_shopping_list_id` | string | No | `""` | Shopping list pre-selected when adding a recipe to a shopping list |
 | `recipe_tap_action` | string | No | `view_recipe` | Action when tapping a recipe: `view_recipe` (follows `recipe_view`), `add_to_mealplan`, `add_to_shopping_list` or `none`. Independent of the `show_recipe_menu` and `show_*_button` options, which only control the ⋮ menu. Also triggered with Enter or Space on a focused recipe |
 | `recipe_hold_action` | string | No | `add_to_mealplan` | Action when long-pressing a recipe (500 ms): same values as `recipe_tap_action` |
@@ -426,7 +431,7 @@ On touch screens, swipe left or right to change step.
 - **Servings** — The servings selector stays available above the steps, so quantities can be adjusted while cooking.
 - **Step ingredients** — When the Mealie recipe links ingredients to a step, they are listed under the step and scaled to the servings selected in the dialog.
 - **Ingredient checklist** — In cooking mode, ingredients can be checked off as they are used; *All ingredients* opens the full list. The checklist is kept while the dialog stays on the same recipe.
-- **Ingredients to a shopping list** — In the recipe view, check the missing ingredients and press *Add N ingredients to the list*: they are added to the Mealie shopping list with quantities scaled to the selected servings. The list set in `default_shopping_list_id` is used when found; otherwise a list selector is shown when there are several lists. This relies on the Mealie todo entities, so it works without the `add_recipe_to_shopping_list` service.
+- **Ingredients to a shopping list** — In the recipe view, check the missing ingredients and press *Add N ingredients to the list*: they are added to the Mealie shopping list with quantities scaled to the selected servings. The list set in `default_shopping_list_id` is used when found; otherwise a list selector is shown when there are several lists.
 - **Timers** — Durations found in the step text (for example *10-12 minutes* or *1 h 30 min*) appear as buttons that start a timer. Any other duration can be added with the *Timer* button. A short alarm, a notification and a vibration (on supported devices) signal the end of a timer. Timers run in the browser: they keep running when the dialog is closed and are then shown at the top of the card. Stay on the dashboard view that contains the card: when you switch to another view, the alarm only rings once you come back, and reloading the page removes the timers.
 - **Timer alarm on a speaker** — With `timer_done_action`, the end of a timer can also be announced by Home Assistant, see below.
 - **Screen kept awake** — The screen does not go to sleep while cooking mode is open. This relies on the browser Screen Wake Lock API, which is only available when Home Assistant is served over HTTPS.

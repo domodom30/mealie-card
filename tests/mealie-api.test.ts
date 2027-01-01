@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RecipeIngredient } from '../src/types.js';
 import {
-  addRecipeToShoppingListPartial,
   addToMealplan,
   getMealieRecipes,
   getMealieShoppingLists,
@@ -10,7 +8,6 @@ import {
 } from '../src/utils/mealie-api.js';
 import { isFeatureSupported } from '../src/utils/mealie-capabilities.js';
 import { createFakeHass } from './helpers/hass.js';
-import type { FakeHass } from './helpers/hass.js';
 
 const LIST_ENTITY = 'todo.groceries';
 
@@ -20,6 +17,12 @@ describe('isFeatureSupported', () => {
     expect(isFeatureSupported(hass, 'edit_mealplan')).toBe(true);
     expect(isFeatureSupported(hass, 'favorites')).toBe(false);
     expect(isFeatureSupported(undefined, 'favorites')).toBe(false);
+  });
+
+  it('only needs the todo actions to fill a shopping list', () => {
+    const { hass } = createFakeHass({ services: { mealie: {}, todo: { add_item: {} } } });
+    expect(isFeatureSupported(hass, 'shopping_list')).toBe(true);
+    expect(isFeatureSupported(hass, 'add_whole_recipe')).toBe(false);
   });
 });
 
@@ -81,58 +84,5 @@ describe('getMealieShoppingLists', () => {
       onCall: () => ({ [LIST_ENTITY]: { name: 'Groceries' } }),
     });
     expect(await getMealieShoppingLists(hass, 'entry')).toEqual([{ id: 'list1', name: 'Groceries', entity_id: LIST_ENTITY }]);
-  });
-});
-
-interface StoredItem {
-  item_id: string;
-  food_id: string;
-  quantity: number;
-}
-
-const RECIPE_FOODS = ['egg', 'milk'];
-
-function createMergingShoppingList(items: StoredItem[]): FakeHass {
-  const addFood = (foodId: string): void => {
-    const existing = items.find((item) => item.food_id === foodId);
-    if (existing) existing.quantity += 1;
-    else items.push({ item_id: `new-${foodId}`, food_id: foodId, quantity: 1 });
-  };
-  return createFakeHass({
-    onCall: ({ service, data }) => {
-      if (service === 'get_shopping_list_items') return { [LIST_ENTITY]: { items: [...items] } };
-      if (service === 'add_recipe_to_shopping_list') RECIPE_FOODS.forEach(addFood);
-      if (service === 'remove_item') {
-        const removed = data.item as string[];
-        items.splice(0, items.length, ...items.filter((item) => !removed.includes(item.item_id)));
-      }
-      return undefined;
-    },
-  });
-}
-
-async function addRecipeWithoutEggs(items: StoredItem[]): Promise<void> {
-  const egg = { quantity: 1, food: { food_id: 'egg', name: 'egg' } } as unknown as RecipeIngredient;
-  await addRecipeToShoppingListPartial(createMergingShoppingList(items).hass, {
-    configEntryId: 'entry',
-    shoppingListId: 'list1',
-    shoppingEntityId: LIST_ENTITY,
-    recipeId: 'id1',
-    quantity: 1,
-    deselectedIngredients: [egg],
-  });
-}
-
-describe('addRecipeToShoppingListPartial', () => {
-  it('leaves out the deselected ingredients of an empty list', async () => {
-    const items: StoredItem[] = [];
-    await addRecipeWithoutEggs(items);
-    expect(items.map((item) => item.food_id)).toEqual(['milk']);
-  });
-
-  it.fails('A06: keeps the quantity of a deselected ingredient already in the list', async () => {
-    const items: StoredItem[] = [{ item_id: 'old-egg', food_id: 'egg', quantity: 2 }];
-    await addRecipeWithoutEggs(items);
-    expect(items.find((item) => item.food_id === 'egg')?.quantity).toBe(2);
   });
 });

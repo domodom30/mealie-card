@@ -3,12 +3,15 @@ import { property, state } from 'lit/decorators.js';
 import type { MealiePlanRecipe } from '../types';
 import { defineOnce } from '../utils/define-once.js';
 import { SHOPPING_LIST_UPDATED } from '../utils/events.js';
-import { addRecipeToShoppingList } from '../utils/mealie-api.js';
+import { addRecipeToShoppingList, getRecipe, type MealieShoppingList } from '../utils/mealie-api.js';
+import { isFeatureSupported } from '../utils/mealie-capabilities.js';
+import { addIngredient, expandSubRecipes } from '../utils/shopping-ingredients.js';
 import { ShoppingListsController } from '../utils/shopping-lists-controller.js';
 import { MealieBaseDialog } from './base-dialog.js';
 
 interface PlannedRecipe {
   recipeId: string;
+  slug: string;
   name: string;
   count: number;
 }
@@ -20,7 +23,7 @@ function plannedRecipes(entries: readonly MealiePlanRecipe[]): PlannedRecipe[] {
     if (!recipeId) continue;
     const existing = byId.get(recipeId);
     if (existing) existing.count += 1;
-    else byId.set(recipeId, { recipeId, name: recipe.name, count: 1 });
+    else byId.set(recipeId, { recipeId, slug: recipe.slug, name: recipe.name, count: 1 });
   }
   return [...byId.values()];
 }
@@ -33,6 +36,7 @@ export class MealieMealplanShoppingDialog extends MealieBaseDialog {
   @state() private _recipes: PlannedRecipe[] = [];
   @state() private _excluded: ReadonlySet<string> = new Set();
 
+  private readonly _addedIngredients = new Map<string, number>();
   private readonly _shoppingLists = new ShoppingListsController(this);
 
   private get _selectedRecipes(): PlannedRecipe[] {
@@ -42,6 +46,7 @@ export class MealieMealplanShoppingDialog extends MealieBaseDialog {
   protected onOpen(): void {
     this._recipes = plannedRecipes(this.entries);
     this._excluded = new Set();
+    this._addedIngredients.clear();
     void this._shoppingLists.load(this.hass, this.configEntryId, this.defaultShoppingListId);
   }
 
@@ -51,27 +56,46 @@ export class MealieMealplanShoppingDialog extends MealieBaseDialog {
     this._excluded = next;
   }
 
-  private async _addAll(shoppingListId: string, recipes: PlannedRecipe[]): Promise<void> {
+  private async _addAll(list: MealieShoppingList, recipes: readonly PlannedRecipe[]): Promise<void> {
+    const addRecipe = isFeatureSupported(this.hass, 'add_whole_recipe') ? this._addWholeRecipe : this._addRecipeIngredients;
     for (const recipe of recipes) {
-      await addRecipeToShoppingList(this.hass, {
-        configEntryId: this.configEntryId ?? undefined,
-        shoppingListId,
-        recipeId: recipe.recipeId,
-        quantity: recipe.count,
-      });
+      await addRecipe.call(this, list, recipe);
+      this._excluded = new Set(this._excluded).add(recipe.recipeId);
     }
   }
 
+  private _addWholeRecipe(list: MealieShoppingList, recipe: PlannedRecipe): Promise<void> {
+    return addRecipeToShoppingList(this.hass, {
+      configEntryId: this.configEntryId ?? undefined,
+      shoppingListId: list.id,
+      recipeId: recipe.recipeId,
+      quantity: recipe.count,
+    });
+  }
+
+  private async _addRecipeIngredients(list: MealieShoppingList, recipe: PlannedRecipe): Promise<void> {
+    const detail = await getRecipe(this.hass, recipe.slug || recipe.recipeId, this.configEntryId ?? undefined);
+    const ingredients = expandSubRecipes(detail?.ingredients ?? []);
+    const options = { scale: recipe.count, language: this.hass.locale?.language ?? 'en' };
+    const progressKey = `${list.id}|${recipe.recipeId}`;
+    for (let index = this._addedIngredients.get(progressKey) ?? 0; index < ingredients.length; index += 1) {
+      await addIngredient(this.hass, list.entity_id, ingredients[index], options);
+      this._addedIngredients.set(progressKey, index + 1);
+    }
+    this._addedIngredients.delete(progressKey);
+  }
+
   private readonly _handleAdd = (): void => {
-    const shoppingListId = this._shoppingLists.selectedId;
+    const list = this._shoppingLists.selected;
     const recipes = this._selectedRecipes;
-    if (!shoppingListId || !recipes.length) return;
+    if (!list || !recipes.length) return;
 
     void this.submit({
-      run: () => this._addAll(shoppingListId, recipes),
+      run: () => this._addAll(list, recipes),
       success: () => this.localize('dialog.plan_added_to_shopping_list', '{count}', String(recipes.length)),
       errorKey: 'error.error_updating_shopping_list',
       signal: SHOPPING_LIST_UPDATED,
+      signalOnFailure: true,
     });
   };
 

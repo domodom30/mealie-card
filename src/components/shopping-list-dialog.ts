@@ -1,17 +1,21 @@
 import { html, nothing, TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
-import { addRecipeToShoppingList, addRecipeToShoppingListPartial, getRecipe } from '../utils/mealie-api.js';
+import { addRecipeToShoppingList, getRecipe } from '../utils/mealie-api.js';
 import { ShoppingListsController } from '../utils/shopping-lists-controller.js';
 import { formatIngredientText } from '../utils/format.js';
+import { renderCheckableIngredient, renderIngredientSectionTitle } from '../utils/ingredient-render.js';
+import { isFeatureSupported } from '../utils/mealie-capabilities.js';
+import { addIngredient, expandSubRecipes } from '../utils/shopping-ingredients.js';
 import type { RecipeIngredient, RecipeLike, ValueChangedEvent } from '../types.js';
 import { MealieBaseDialog } from './base-dialog.js';
 import { defineOnce } from '../utils/define-once.js';
 import { SHOPPING_LIST_UPDATED } from '../utils/events.js';
 
 interface IngredientItem {
+  index: number;
+  ingredient: RecipeIngredient;
+  title: string | null | undefined;
   text: string;
-  selected: boolean;
-  isTitle: boolean;
 }
 
 @defineOnce('mealie-shopping-list-dialog')
@@ -22,9 +26,9 @@ export class MealieShoppingListDialog extends MealieBaseDialog {
   @state() private _step: 1 | 2 = 1;
   @state() private _quantity = 1;
   @state() private _loadingIngredients = false;
-  @state() private _ingredients: IngredientItem[] = [];
+  @state() private _ingredients: RecipeIngredient[] | null = null;
+  @state() private _deselected: ReadonlySet<number> = new Set();
   @state() private _ingredientsError: string | null = null;
-  private _rawIngredients: RecipeIngredient[] | null = null;
   private readonly _shoppingLists = new ShoppingListsController(this);
 
   private get _shoppingListId(): string {
@@ -38,9 +42,9 @@ export class MealieShoppingListDialog extends MealieBaseDialog {
   protected onOpen(): void {
     this._step = 1;
     this._quantity = 1;
-    this._ingredients = [];
+    this._ingredients = null;
+    this._deselected = new Set();
     this._ingredientsError = null;
-    this._rawIngredients = null;
     void this._shoppingLists.load(this.hass, this.configEntryId, this.defaultShoppingListId);
   }
 
@@ -58,86 +62,95 @@ export class MealieShoppingListDialog extends MealieBaseDialog {
     if (this._loadingIngredients) return;
     this._step = 2;
     this._ingredientsError = null;
-    this._ingredients = [];
-    if (!this._rawIngredients) {
-      this._loadingIngredients = true;
-      try {
-        this._rawIngredients = await this._resolveIngredients();
-      } catch (err) {
-        this._ingredientsError = this.localizeError(err);
-        return;
-      } finally {
-        this._loadingIngredients = false;
-      }
+    if (this._ingredients) return;
+    this._loadingIngredients = true;
+    try {
+      this._ingredients = expandSubRecipes(await this._resolveIngredients());
+    } catch (err) {
+      this._ingredientsError = this.localizeError(err);
+    } finally {
+      this._loadingIngredients = false;
     }
-    this._ingredients = this._toIngredientItems(this._rawIngredients);
   }
 
-  private _toIngredientItems(ingredients: RecipeIngredient[]): IngredientItem[] {
-    const language = this.hass?.locale?.language ?? 'en';
-    return ingredients.map((ing) => {
-      const isTitle = !!(ing.title && !ing.food);
-      return {
-        text: isTitle ? ing.title! : formatIngredientText(ing, this._quantity, true, language),
-        selected: !isTitle,
-        isTitle,
-      };
-    });
+  private get _language(): string {
+    return this.hass?.locale?.language ?? 'en';
+  }
+
+  private _ingredientItems(): IngredientItem[] {
+    return (this._ingredients ?? []).map((ingredient, index) => ({
+      index,
+      ingredient,
+      title: ingredient.title,
+      text: formatIngredientText(ingredient, this._quantity, true, this._language).trim(),
+    }));
+  }
+
+  private _selectableItems(): IngredientItem[] {
+    return this._ingredientItems().filter((item) => !!item.text);
+  }
+
+  private _isSelected({ index }: IngredientItem): boolean {
+    return !this._deselected.has(index);
   }
 
   private _toggleIngredient(index: number): void {
-    this._ingredients = this._ingredients.map((ing, i) => (i === index ? { ...ing, selected: !ing.selected } : ing));
+    const next = new Set(this._deselected);
+    if (!next.delete(index)) next.add(index);
+    this._deselected = next;
   }
 
   private _toggleAll(): void {
-    const allSelected = this._selectables.every((i) => i.selected);
-    this._ingredients = this._ingredients.map((ing) => (ing.isTitle ? ing : { ...ing, selected: !allSelected }));
-  }
-
-  private get _selectables(): IngredientItem[] {
-    return this._ingredients.filter((i) => !i.isTitle);
+    const items = this._selectableItems();
+    this._deselected = items.every((item) => this._isSelected(item)) ? new Set(items.map((item) => item.index)) : new Set();
   }
 
   private get _canSelectIngredients(): boolean {
     return !!this._shoppingEntityId;
   }
 
+  private get _canAddWholeRecipe(): boolean {
+    return isFeatureSupported(this.hass, 'add_whole_recipe');
+  }
+
+  private _addWholeRecipe(recipeId: string): Promise<void> {
+    return addRecipeToShoppingList(this.hass, {
+      configEntryId: this.configEntryId ?? undefined,
+      shoppingListId: this._shoppingListId,
+      recipeId,
+      quantity: this._quantity,
+    });
+  }
+
+  private async _addIngredients(items: readonly IngredientItem[]): Promise<void> {
+    const entityId = this._shoppingEntityId;
+    const options = { scale: this._quantity, language: this._language };
+    for (const { ingredient, index } of items) {
+      await addIngredient(this.hass, entityId, ingredient, options);
+      this._deselected = new Set(this._deselected).add(index);
+    }
+  }
+
   private readonly _handleAdd = () => {
     const recipeId = this.recipe?.recipe_id;
     if (!recipeId || !this._shoppingListId || !this.hass) return;
 
-    const selectables = this._selectables;
-    const allSelected = selectables.length === 0 || selectables.every((i) => i.selected);
+    const items = this._selectableItems();
+    const selected = items.filter((item) => this._isSelected(item));
+    const wholeRecipe = this._canAddWholeRecipe && selected.length === items.length;
 
     void this.submit({
-      run: () =>
-        allSelected || !this._canSelectIngredients
-          ? addRecipeToShoppingList(this.hass, {
-              configEntryId: this.configEntryId ?? undefined,
-              shoppingListId: this._shoppingListId,
-              recipeId,
-              quantity: this._quantity,
-            })
-          : addRecipeToShoppingListPartial(this.hass, {
-              configEntryId: this.configEntryId ?? undefined,
-              shoppingListId: this._shoppingListId,
-              shoppingEntityId: this._shoppingEntityId,
-              recipeId,
-              quantity: this._quantity,
-              deselectedIngredients: this._deselectedIngredients(),
-              language: this.hass?.locale?.language ?? 'en',
-            }),
+      run: () => (wholeRecipe || !this._canSelectIngredients ? this._addWholeRecipe(recipeId) : this._addIngredients(selected)),
       success: 'dialog.recipe_added_to_shopping_list',
       errorKey: 'error.error_loading',
       signal: SHOPPING_LIST_UPDATED,
+      signalOnFailure: true,
     });
   };
 
-  private _deselectedIngredients(): RecipeIngredient[] {
-    return (this._rawIngredients ?? []).filter((_, i) => {
-      const item = this._ingredients[i];
-      return !!item && !item.isTitle && !item.selected;
-    });
+  private get _hasSomethingToAdd(): boolean {
+    const items = this._selectableItems();
+    return items.length ? items.some((item) => this._isSelected(item)) : this._canAddWholeRecipe;
   }
 
   protected render(): TemplateResult | typeof nothing {
@@ -155,7 +168,7 @@ export class MealieShoppingListDialog extends MealieBaseDialog {
           !this._submitting &&
           !this._loadingIngredients &&
           !this._ingredientsError &&
-          (this._ingredients.length === 0 || this._selectables.some((i) => i.selected));
+          this._hasSomethingToAdd;
 
     return html`
       <ha-dialog .open=${this.open} width="small" .hass=${this.hass} @closed=${this._close}>
@@ -219,11 +232,13 @@ export class MealieShoppingListDialog extends MealieBaseDialog {
     if (this._loadingIngredients) return this.renderLoadingIndicator();
     if (this._ingredientsError) return html`<ha-alert alert-type="error">${this._ingredientsError}</ha-alert>`;
 
-    if (!this._ingredients.length) {
+    const items = this._ingredientItems();
+    const selectable = items.filter((item) => !!item.text);
+    if (!selectable.length) {
       return html`<ha-alert alert-type="info">${this.localize('dialog.no_ingredients')}</ha-alert>`;
     }
 
-    const allSelected = this._selectables.every((i) => i.selected);
+    const allSelected = selectable.every((item) => this._isSelected(item));
 
     return html`
       <div class="ingredient-list-header">
@@ -231,15 +246,11 @@ export class MealieShoppingListDialog extends MealieBaseDialog {
         <ha-checkbox .checked=${allSelected} @change=${this._toggleAll}>${this.localize('dialog.select_all')}</ha-checkbox>
       </div>
       <div class="ingredient-list">
-        ${this._ingredients.map((ing, i) =>
-          ing.isTitle
-            ? html`<div class="ingredient-section-title">${ing.text}</div>`
-            : html`
-                <label class="ingredient-item">
-                  <ha-checkbox .checked=${ing.selected} @change=${() => this._toggleIngredient(i)}></ha-checkbox>
-                  <span class="ingredient-item-text">${ing.text}</span>
-                </label>
-              `
+        ${items.map(
+          (item) =>
+            html`${renderIngredientSectionTitle(item.title)}${item.text
+              ? renderCheckableIngredient(item.text, this._isSelected(item), () => this._toggleIngredient(item.index))
+              : nothing}`
         )}
       </div>
     `;

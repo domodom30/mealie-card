@@ -179,13 +179,6 @@ export interface RecipeRating {
   rating?: number | null;
 }
 
-export interface ShoppingListItem {
-  item_id: string;
-  food_id?: string | null;
-  note?: string | null;
-  display?: string | null;
-}
-
 export interface HassEntityRegistryEntry {
   platform?: string;
   translation_key?: string;
@@ -225,6 +218,7 @@ export interface RecipeIngredient {
   reference_id?: string;
   original_text?: string | null;
   is_food?: boolean | null;
+  referenced_recipe?: { name?: string; ingredients?: RecipeIngredient[] } | null;
 }
 
 export interface RecipeInstruction {

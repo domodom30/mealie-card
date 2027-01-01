@@ -14,6 +14,7 @@ interface SubmitOptions {
   errorKey: string;
   signal?: MealieSignalName;
   closeOnSuccess?: boolean;
+  signalOnFailure?: boolean;
 }
 
 export class MealieBaseDialog extends LocalizableMixin(LitElement) {
@@ -54,6 +55,7 @@ export class MealieBaseDialog extends LocalizableMixin(LitElement) {
       fireEvent(this, 'hass-notification', {
         message: this.localizeError(error, options.errorKey),
       });
+      if (options.signal && options.signalOnFailure) emitMealieSignal(options.signal);
     } finally {
       this._submitting = false;
     }

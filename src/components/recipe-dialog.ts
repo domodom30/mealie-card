@@ -1,7 +1,7 @@
 import { html, nothing, TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { DIALOG_IMAGE_APPEARANCE, RecipeRenderMixin } from '../utils/recipe-render-mixin';
-import { addTodoItem, getRecipe, type MealieShoppingList } from '../utils/mealie-api.js';
+import { getRecipe, type MealieShoppingList } from '../utils/mealie-api.js';
 import { ShoppingListsController } from '../utils/shopping-lists-controller.js';
 import { formatIngredientText } from '../utils/format.js';
 import { FAVORITE_TOGGLED, RECIPE_RATED, SHOPPING_LIST_UPDATED, subscribeMealieEvent, Unsubscribe } from '../utils/events.js';
@@ -9,6 +9,7 @@ import type { MealieRecipe, MealieRecipeCardConfig, RecipeIngredient, RecipeInst
 import type { CookTimerStore } from '../utils/cook-timers.js';
 import type { HASSDomEvent } from '../utils/fire-event.js';
 import { renderCheckableIngredient, renderIngredientSectionTitle } from '../utils/ingredient-render.js';
+import { addIngredient } from '../utils/shopping-ingredients.js';
 import { MealieBaseDialog } from './base-dialog.js';
 import './shopping-list-dialog';
 import './cook-mode';
@@ -223,17 +224,17 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
     this._shoppingSelection = next;
   }
 
-  private _selectedShoppingTexts(recipe: MealieRecipe): string[] {
-    return (recipe.ingredients ?? []).flatMap((ingredient, index) => {
-      if (!this._shoppingSelection.has(index)) return [];
-      const text = this._ingredientText(ingredient).trim();
-      return text ? [text] : [];
-    });
+  private async _addIngredients(entityId: string, selected: readonly (readonly [number, RecipeIngredient])[]): Promise<void> {
+    for (const [index, ingredient] of selected) {
+      await addIngredient(this.hass, entityId, ingredient, { scale: this._scale, language: this._lang });
+      this._unselectShoppingIngredient(index);
+    }
   }
 
-  private async _addTodoItems(entityId: string, texts: string[]): Promise<void> {
-    for (const text of texts) await addTodoItem(this.hass, entityId, text);
-    this._shoppingSelection = new Set();
+  private _unselectShoppingIngredient(index: number): void {
+    const next = new Set(this._shoppingSelection);
+    next.delete(index);
+    this._shoppingSelection = next;
   }
 
   private _countLabel(singularKey: string, pluralKey: string, count: number): string {
@@ -242,14 +243,15 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
 
   private _addSelectedIngredients(recipe: MealieRecipe): void {
     const entityId = this._shoppingTarget?.entity_id;
-    const texts = this._selectedShoppingTexts(recipe);
-    if (!entityId || !texts.length) return;
+    const selected = [...(recipe.ingredients ?? []).entries()].filter(([index]) => this._shoppingSelection.has(index));
+    if (!entityId || !selected.length) return;
 
     void this.submit({
-      run: () => this._addTodoItems(entityId, texts),
-      success: () => this._countLabel('dialog.ingredient_added_to_shopping_list', 'dialog.ingredients_added_to_shopping_list', texts.length),
+      run: () => this._addIngredients(entityId, selected),
+      success: () => this._countLabel('dialog.ingredient_added_to_shopping_list', 'dialog.ingredients_added_to_shopping_list', selected.length),
       errorKey: 'error.error_updating_shopping_list',
       signal: SHOPPING_LIST_UPDATED,
+      signalOnFailure: true,
       closeOnSuccess: false,
     });
   }

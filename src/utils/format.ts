@@ -141,10 +141,11 @@ function getFoodName(food: RecipeIngredient['food'], plural: boolean): string {
 
 export function formatIngredientText(ing: RecipeIngredient, scale: number = 1, appendNote: boolean = true, lang: string = 'en'): string {
   const quantity = (ing.quantity ?? 0) * scale;
-  if (!quantity && !ing.food?.name) return ing.note || ing.display || '';
+  const name = ing.food?.name ?? ing.referenced_recipe?.name;
+  if (!quantity && !name) return ing.note || ing.display || '';
 
   const unitName = quantity ? getUnitName(ing.unit, quantity > 1) : '';
-  const foodName = getFoodName(ing.food, usesPluralFood(quantity, !!unitName, lang));
+  const foodName = ing.food ? getFoodName(ing.food, usesPluralFood(quantity, !!unitName, lang)) : (name ?? '');
   const text = [quantity ? formatQuantity(quantity, lang, allowsFractions(ing.unit)) : '', unitName, foodName].filter(Boolean).join(' ');
   if (!appendNote || !ing.note) return text;
   return foodName ? `${text} (${ing.note})` : `${text} ${ing.note}`;

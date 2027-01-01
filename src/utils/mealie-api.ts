@@ -1,8 +1,7 @@
 import type { HomeAssistant } from '../types';
 import { DEFAULT_RESULT_LIMIT, MEALIE_DOMAIN } from '../config.card.js';
 import { ENTRY_TYPES } from '../types.js';
-import type { EntryType, MealiePlanRecipe, MealieRecipe, RecipeIngredient, RecipeRating, ShoppingListItem, TodoItem } from '../types.js';
-import { formatIngredientText } from './format.js';
+import type { EntryType, MealiePlanRecipe, MealieRecipe, RecipeRating, TodoItem } from '../types.js';
 import { MealieActionError } from './mealie-error.js';
 
 interface RecipesResponse {
@@ -215,58 +214,6 @@ export function addRecipeToShoppingList(
   );
 }
 
-export function addRecipeToShoppingListPartial(
-  hass: HomeAssistant,
-  options: {
-    configEntryId?: string;
-    shoppingListId: string;
-    shoppingEntityId: string;
-    recipeId: string;
-    quantity: number;
-    deselectedIngredients: RecipeIngredient[];
-    language?: string;
-  }
-): Promise<void> {
-  return withMealieError('error.error_loading', async () => {
-    const getItems = async (): Promise<ShoppingListItem[]> => {
-      const result = await hass.callService(MEALIE_DOMAIN, 'get_shopping_list_items', {}, { entity_id: options.shoppingEntityId }, false, true);
-      const byEntity = result.response as Record<string, { items?: ShoppingListItem[] }> | undefined;
-      return byEntity?.[options.shoppingEntityId]?.items ?? [];
-    };
-
-    const beforeIds = new Set((await getItems()).map((i) => i.item_id));
-
-    await callMealieService(
-      hass,
-      'add_recipe_to_shopping_list',
-      {
-        shopping_list_id: options.shoppingListId,
-        recipe_id: options.recipeId,
-        recipe_increment_quantity: options.quantity,
-      },
-      options.configEntryId
-    );
-
-    const newItems = (await getItems()).filter((i) => !beforeIds.has(i.item_id));
-    const toDelete: string[] = [];
-
-    for (const ing of options.deselectedIngredients) {
-      const foodId = ing.food?.food_id ?? null;
-      let match = foodId ? newItems.find((i) => i.food_id === foodId && !toDelete.includes(i.item_id)) : undefined;
-
-      if (!match) {
-        const ingText = formatIngredientText(ing, options.quantity, true, options.language ?? 'en').toLowerCase().trim();
-        match = newItems.find((i) => !toDelete.includes(i.item_id) && (i.note?.toLowerCase().trim() === ingText || i.display?.toLowerCase().trim() === ingText));
-      }
-      if (match) toDelete.push(match.item_id);
-    }
-
-    if (toDelete.length > 0) {
-      await hass.callService('todo', 'remove_item', { item: toDelete }, { entity_id: options.shoppingEntityId }, false);
-    }
-  });
-}
-
 async function getTodoEntityIdsByListId(hass: HomeAssistant, configEntryId?: string): Promise<Map<string, string>> {
   const entries = await hass.callWS<EntityRegistryEntry[]>({ type: 'config/entity_registry/list' });
   return new Map(
@@ -351,6 +298,19 @@ export function getTodoItems(hass: HomeAssistant, entityId: string): Promise<Tod
 export function addTodoItem(hass: HomeAssistant, entityId: string, summary: string): Promise<void> {
   return withMealieError('error.error_updating_shopping_list', async () => {
     await callTodoService(hass, 'add_item', entityId, { item: summary });
+  });
+}
+
+export interface IngredientPayload {
+  food_id?: string;
+  note?: string;
+  unit_id?: string;
+  quantity: number;
+}
+
+export function addIngredientToTodoList(hass: HomeAssistant, entityId: string, ingredient: IngredientPayload): Promise<void> {
+  return withMealieError('error.error_updating_shopping_list', async () => {
+    await hass.callService(MEALIE_DOMAIN, 'add_ingredient', { ...ingredient }, { entity_id: entityId }, false);
   });
 }
 
