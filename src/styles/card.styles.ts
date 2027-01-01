@@ -743,6 +743,17 @@ export const cardStyles = css`
       align-items: start;
       gap: var(--ha-space-8, 32px);
     }
+
+    .two-columns .recipe-ingredients-section {
+      position: sticky;
+      top: 0;
+      max-height: calc(100dvh - 180px);
+    }
+
+    .two-columns .recipe-ingredients-section .recipe-section-content {
+      min-height: 0;
+      overflow-y: auto;
+    }
   }
 
   .detail-image {
