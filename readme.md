@@ -51,7 +51,7 @@ Displays a Mealie shopping list to check off, add to and clean up.
 - 🛒 **Shopping List** - Add a recipe's ingredients to a Mealie shopping list, or every recipe of the displayed meal plan at once
 - ❤️ **Favorites** - Toggle recipes as favorites and optionally show only favorited recipes (see [optional actions](#optional-actions))
 - 🖼️ **Images** - Optional recipe image display, loaded from Mealie or served by Home Assistant from a local folder
-- ⭐ **Ratings** - Star ratings, editable directly from the cards and the recipe dialog when the integration allows it (see [optional actions](#optional-actions))
+- ⭐ **Ratings** - Star ratings, editable directly from the cards and the recipe dialog when the integration allows it (see [optional actions](#optional-actions)). With a keyboard, move between the stars with the arrow keys and press Enter to rate
 - 🍽️ **Servings** - Display recipe servings and yield quantity
 - ⏱️ **Preparation Time** - Display prep, cooking, and total time
 - 🖱️ **Recipe Dialog** - Click a recipe to open a detailed dialog (ingredients to check and add to a shopping list, instructions, link to the original source)
@@ -315,7 +315,9 @@ show_completed: true
 | `show_add_item` | boolean | No | `true` | Display the field to add an item |
 | `show_completed` | boolean | No | `true` | Display the completed items in a collapsible section, with a button to clear them |
 
-Changes made from the card are sent right away and the list refreshes when a recipe is added to it from the other cards. Changes made directly in Mealie show up at the integration's polling interval (about 5 minutes).
+Changes made from the card are sent right away and the list refreshes when a recipe is added to it from the other cards. Changes made directly in Mealie, including renamed items, show up at the integration's polling interval (about 5 minutes).
+
+Since Home Assistant 2026.6, this card is also suggested when you pick a Mealie list by entity in the card picker.
 
 ---
 

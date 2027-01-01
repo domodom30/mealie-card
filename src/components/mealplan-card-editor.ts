@@ -1,6 +1,7 @@
-import { html, TemplateResult } from 'lit';
+import { html, nothing, TemplateResult } from 'lit';
 import type { MealieMealplanCardConfig, MealplanCardAction, ValueChangedEvent } from '../types';
 import { renderBool } from '../utils/editor-renders';
+import { isValidDayRange } from '../utils/date.js';
 import { entryTypeOptions } from '../utils/format.js';
 import { BaseMealieCardEditor, type PressActionDefaults } from './base-card-editor';
 import { localizeForLang } from '../utils/translate.js';
@@ -170,8 +171,14 @@ export class MealieMealplanCardEditor extends BaseMealieCardEditor<MealieMealpla
         .computeHelper=${this._computeLayoutHelper}
         @value-changed=${this._layoutChanged}
       ></ha-form>
-      ${this.renderVersion()}
+      ${this._renderDaysRangeError()} ${this.renderVersion()}
     `;
+  }
+
+  private _renderDaysRangeError(): TemplateResult | typeof nothing {
+    const { day_offset } = this.config;
+    if (isValidDayRange(day_offset)) return nothing;
+    return html`<ha-alert alert-type="error">${this.localize('editor.days_range_invalid', '{value}', String(day_offset))}</ha-alert>`;
   }
 
   private _layoutMode(): string {

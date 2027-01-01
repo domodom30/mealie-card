@@ -27,6 +27,9 @@ export interface HomeAssistant {
     returnResponse?: boolean
   ): Promise<{ response?: unknown }>;
   callWS<T>(msg: Record<string, unknown>): Promise<T>;
+  connection?: {
+    subscribeMessage<T>(callback: (message: T) => void, subscribeMessage: Record<string, unknown>): Promise<() => Promise<void>>;
+  };
 }
 
 export interface HassServiceTarget {

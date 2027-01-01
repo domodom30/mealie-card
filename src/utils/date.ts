@@ -67,7 +67,14 @@ export function getDateRange(days: number, offset = 0): string[] {
 }
 
 const DAY_RANGE_PATTERN = /^(\d{1,3})\s*-\s*(\d{1,3})$/;
+const SINGLE_DAY_PATTERN = /^\d{1,3}$/;
 const MAX_RANGE_DAYS = 31;
+
+export function isValidDayRange(offset: number | string | undefined): boolean {
+  if (typeof offset !== 'string') return true;
+  const trimmed = offset.trim();
+  return !trimmed || SINGLE_DAY_PATTERN.test(trimmed) || DAY_RANGE_PATTERN.test(trimmed);
+}
 
 export function resolveDayRange(offset: number | string | undefined, daysToShow: number): DayRange {
   const fallbackCount = Math.max(1, Math.floor(daysToShow || 1));
@@ -83,7 +90,7 @@ export function resolveDayRange(offset: number | string | undefined, daysToShow:
     return { start: Math.min(first, last), count: Math.min(MAX_RANGE_DAYS, Math.abs(last - first) + 1) };
   }
 
-  if (/^\d{1,3}$/.test(trimmed)) return { start: Number(trimmed), count: fallbackCount };
+  if (SINGLE_DAY_PATTERN.test(trimmed)) return { start: Number(trimmed), count: fallbackCount };
 
   return { start: 0, count: fallbackCount };
 }

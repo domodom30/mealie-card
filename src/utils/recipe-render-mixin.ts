@@ -311,6 +311,10 @@ export const RecipeRenderMixin = <T extends Constructor<LitElement>>(superClass:
       `;
     }
 
+    private get _ratingLanguage(): string {
+      return this.hass?.locale?.language ?? 'en';
+    }
+
     protected _renderInteractiveRating(recipe: RecipeLike | null, showRating: boolean, configEntryId?: string | null): TemplateResult | typeof nothing {
       if (!showRating) return nothing;
       const slug = recipe?.slug;
@@ -322,6 +326,7 @@ export const RecipeRenderMixin = <T extends Constructor<LitElement>>(superClass:
       return html`
         <mealie-star-rating
           interactive
+          .language=${this._ratingLanguage}
           .rating=${current}
           ?updating=${updating}
           @rate-selected=${(e: CustomEvent<{ rating: number }>) => void this._setRating(slug, e.detail.rating, configEntryId ?? undefined)}
@@ -330,7 +335,7 @@ export const RecipeRenderMixin = <T extends Constructor<LitElement>>(superClass:
     }
 
     protected renderStarRating(rating: number | undefined, showRating: boolean): TemplateResult | typeof nothing {
-      return showRating ? html`<mealie-star-rating .rating=${rating ?? 0}></mealie-star-rating>` : nothing;
+      return showRating ? html`<mealie-star-rating .language=${this._ratingLanguage} .rating=${rating ?? 0}></mealie-star-rating>` : nothing;
     }
 
     protected renderServings(recipe: RecipeLike, showServings: boolean): TemplateResult | typeof nothing {

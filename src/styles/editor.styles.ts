@@ -89,6 +89,14 @@ export const editorStyles = css`
     color: var(--secondary-text-color);
   }
 
+  .editor-support {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ha-space-1, 4px);
+    color: var(--primary-color);
+    --mdc-icon-size: 18px;
+  }
+
   .editor-version-number {
     padding: var(--ha-space-half, 2px) var(--ha-space-2, 8px);
     border-radius: var(--ha-border-radius-pill, 9999px);

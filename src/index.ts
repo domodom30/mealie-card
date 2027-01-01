@@ -1,6 +1,7 @@
 import { MealieMealplanCard } from './components/mealplan-card';
 import { MealieRecipeCard } from './components/recipes-card';
 import { MealieShoppingListCard } from './components/shopping-list-card';
+import { suggestShoppingListCard } from './utils/card-suggestions.js';
 import { localizeForLang } from './utils/translate.js';
 import { version } from 'virtual:version';
 
@@ -37,6 +38,7 @@ const cardConfigs = [
     type: 'mealie-shopping-list-card',
     name: localizeForLang('en', 'cards.name_shopping_list'),
     description: localizeForLang('en', 'cards.description_shopping_list'),
+    getEntitySuggestion: suggestShoppingListCard,
     configurable: true,
     preview: true,
     documentationURL: 'https://github.com/domodom30/mealie-card',

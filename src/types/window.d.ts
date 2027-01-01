@@ -1,4 +1,5 @@
 import type { HomeAssistant, LovelaceCardConfig } from '../types';
+import type { CardSuggestion } from '../utils/card-suggestions';
 
 export interface CustomCardConfig {
   type: string;
@@ -7,6 +8,7 @@ export interface CustomCardConfig {
   configurable?: boolean;
   preview?: boolean;
   documentationURL?: string;
+  getEntitySuggestion?: (hass: HomeAssistant, entityId: string) => CardSuggestion | null;
 }
 
 export type LovelaceCardElement = HTMLElement & { hass?: HomeAssistant };

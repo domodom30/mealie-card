@@ -183,7 +183,19 @@ export const cardStyles = css`
     }
   }
 
-  @container (min-width: 570px) {
+  @container (min-width: 500px) {
+    .recipes-container {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container (min-width: 660px) {
+    .recipes-container {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @container (min-width: 820px) {
     .recipes-container {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }

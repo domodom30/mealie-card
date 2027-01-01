@@ -6,6 +6,7 @@ import { addTodoItem, getTodoItems, removeCompletedTodoItems, removeTodoItems, s
 import { MealieActionError } from '../utils/mealie-error.js';
 import { SHOPPING_LIST_UPDATED, type MealieSignalName } from '../utils/events.js';
 import { fireEvent } from '../utils/fire-event.js';
+import { TodoSubscription } from '../utils/todo-subscription.js';
 import { MealieBaseCard } from './base-card';
 import './shopping-list-card-editor';
 
@@ -19,6 +20,12 @@ function isCompleted(item: TodoItem): boolean {
   return item.status === 'completed';
 }
 
+function haveSameContent(first: readonly TodoItem[], second: readonly TodoItem[]): boolean {
+  const content = (items: readonly TodoItem[]): string =>
+    JSON.stringify(items.map(({ uid, summary, status, description }) => [uid, summary, status, description ?? '']));
+  return content(first) === content(second);
+}
+
 export class MealieShoppingListCard extends MealieBaseCard {
   @state() protected config!: MealieShoppingListCardConfig;
   @state() private _items: TodoItem[] = [];
@@ -27,6 +34,9 @@ export class MealieShoppingListCard extends MealieBaseCard {
   @state() private _pending: ReadonlySet<string> = new Set();
 
   private _resolvedEntity?: ResolvedEntity;
+  private readonly _liveItems = new TodoSubscription((items) => {
+    if (this._initialized && !this._pending.size && !haveSameContent(items, this._items)) this._reload();
+  });
 
   public setConfig(config: Partial<MealieShoppingListCardConfig>): void {
     this.config = normalizeShoppingListConfig(config);
@@ -53,6 +63,28 @@ export class MealieShoppingListCard extends MealieBaseCard {
       this._resolvedEntity = { registry, config: this.config, entityId: this.findMealieEntities('todo')[0] };
     }
     return this._resolvedEntity.entityId;
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this._followList();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._liveItems.stop();
+  }
+
+  protected updated(changedProps: Map<string, unknown>): void {
+    super.updated(changedProps);
+    if (this.isConnected) this._followList();
+  }
+
+  private _followList(): void {
+    if (!this.hass) return;
+    const entityId = this._entityId;
+    const state = entityId ? this.hass.states[entityId]?.state : undefined;
+    this._liveItems.follow(this.hass, state && state !== 'unavailable' ? entityId : undefined);
   }
 
   private get _openItems(): TodoItem[] {

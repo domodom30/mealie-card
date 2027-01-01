@@ -2,6 +2,8 @@ import { css, html, LitElement, nothing, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { defineOnce } from '../utils/define-once.js';
 
+const SEARCH_FIELD = 'ha-input-search';
+
 @defineOnce('mealie-recipe-search')
 export class MealieRecipeSearch extends LitElement {
   @property() value = '';
@@ -21,6 +23,11 @@ export class MealieRecipeSearch extends LitElement {
     }
   `;
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    if (!customElements.get(SEARCH_FIELD)) void customElements.whenDefined(SEARCH_FIELD).then(() => this.requestUpdate());
+  }
+
   private _emit(value: string): void {
     this.value = value;
     this.dispatchEvent(new CustomEvent('search-changed', { detail: { value }, bubbles: false, composed: false }));
@@ -35,7 +42,7 @@ export class MealieRecipeSearch extends LitElement {
   }
 
   protected render(): TemplateResult {
-    return customElements.get('ha-input-search') ? this._renderInputSearch() : this._renderTextfield();
+    return customElements.get(SEARCH_FIELD) ? this._renderInputSearch() : this._renderTextfield();
   }
 
   private _renderInputSearch(): TemplateResult {

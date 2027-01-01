@@ -119,9 +119,10 @@ export abstract class MealieCardEditorCore<T extends BaseMealieCardConfig> exten
       <div class="editor-version">
         <span class="editor-version-name">Mealie Card</span>
         <span class="editor-version-number">v${version}</span>
-        <a href="${SUPPORT_URL}" target="_blank"
-          ><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com"
-        /></a>
+        <a class="editor-support" href=${SUPPORT_URL} target="_blank" rel="noopener noreferrer">
+          <ha-icon icon="mdi:coffee"></ha-icon>
+          ${this.localize('editor.support_project')}
+        </a>
       </div>
     `;
   }
