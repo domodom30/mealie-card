@@ -2,11 +2,13 @@
 
 ### ✨ New Features
 
+- **Redesigned recipe dialog** — The recipe dialog has a new layout that makes better use of the available space:
+  - On wide screens, the image sits next to the description, rating and tags, and the ingredients are shown in a column to the left of the steps. On narrow screens, everything stacks in a single column.
+  - Preparation, cooking and total times are displayed as chips.
+  - Steps are numbered, with their title on a separate line.
+  - Ingredients and steps are always visible, instead of being in collapsible panels, and the servings control is in the header of the ingredients.
+  - The content width is capped at 1200 px and can be changed with the `--mealie-dialog-content-max-width` theme variable.
 - **Ingredient notes** — The notes of an ingredient are now shown in parentheses, for example *200 g flour (sifted)*, in the recipe dialog and in cooking mode.
-
-### 🔄 Changed
-
-- **Recipe dialog layout** — On wide screens, the image sits next to the description, rating and tags, and the ingredients are shown in a column to the left of the steps. Times are displayed as chips and steps are numbered. On narrow screens, everything stacks in a single column. The content width is capped at 1200 px and can be changed with the `--mealie-dialog-content-max-width` theme variable.
 
 ---
 
