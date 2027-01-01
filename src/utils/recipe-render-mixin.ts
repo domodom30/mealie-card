@@ -360,13 +360,21 @@ export const RecipeRenderMixin = <T extends Constructor<LitElement>>(superClass:
       </div>`;
     }
 
-    protected renderDetailsSection(icon: string, label: string, content: TemplateResult): TemplateResult {
+    protected renderDetailsSection(
+      icon: string,
+      label: string,
+      content: TemplateResult,
+      headerActions: TemplateResult | typeof nothing = nothing,
+      sectionClass = ''
+    ): TemplateResult {
       return html`
-        <ha-expansion-panel outlined expanded>
-          <ha-icon slot="leading-icon" icon=${icon}></ha-icon>
-          <span slot="header" class="details-title">${label}</span>
-          <div class="details-content">${content}</div>
-        </ha-expansion-panel>
+        <section class="recipe-section ${sectionClass}">
+          <div class="recipe-section-header">
+            <h3 class="recipe-section-title"><ha-icon icon=${icon}></ha-icon>${label}</h3>
+            ${headerActions}
+          </div>
+          <div class="recipe-section-content">${content}</div>
+        </section>
       `;
     }
   }

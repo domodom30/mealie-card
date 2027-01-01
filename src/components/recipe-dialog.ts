@@ -359,41 +359,87 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
     return this._cooking ? this._renderCookMode() : this._renderDetail();
   }
 
-  private _renderInstruction({ title, text }: RecipeInstruction): TemplateResult {
-    return html` <li>${title ? html`<strong>${title}: </strong>` : ''} ${text ?? ''}</li> `;
+  private _renderInstruction({ title, text }: RecipeInstruction, index: number): TemplateResult {
+    return html`
+      <li class="recipe-step">
+        <span class="recipe-step-number" aria-hidden="true">${index + 1}</span>
+        <div class="recipe-step-body">
+          ${title ? html`<strong class="recipe-step-title">${title}</strong>` : nothing}
+          <p class="recipe-step-text">${text ?? ''}</p>
+        </div>
+      </li>
+    `;
+  }
+
+  private _renderTimeChips(recipe: MealieRecipe): TemplateResult | typeof nothing {
+    const timeRows = this.buildTimeRows(recipe);
+    if (!timeRows.length) return nothing;
+    return html`
+      <div class="recipe-time-chips" role="list" aria-label=${this.localize('dialog.times')}>
+        ${timeRows.map(
+          (row) => html`
+            <div class="recipe-time-chip" role="listitem">
+              <ha-icon icon=${row.icon}></ha-icon>
+              <span class="recipe-time-chip-label">${row.label}</span>
+              <span class="recipe-time-chip-value">${row.value}</span>
+            </div>
+          `
+        )}
+      </div>
+    `;
+  }
+
+  private _renderHero(recipe: MealieRecipe): TemplateResult {
+    return html`
+      <header class="recipe-hero">
+        ${this.renderRecipeImage(recipe, !!this.config?.show_image, DIALOG_IMAGE_APPEARANCE)}
+        <div class="recipe-hero-info">
+          <div class="recipe-meta">
+            ${this._renderInteractiveRating(recipe, !!this.config?.show_rating, this.configEntryId)}
+            ${this.renderFavoriteButton(recipe, this.config.show_favorite ?? false, this.configEntryId)}
+            ${this._baseServings > 0 ? nothing : this.renderServings(recipe, !!this.config.show_servings)}
+          </div>
+          ${this.renderRecipeDescription(recipe.description ?? '', !!this.config.show_description)}
+          ${this.renderRecipeTags(recipe, this.config)} ${this._renderSourceLink(recipe)}
+        </div>
+      </header>
+    `;
+  }
+
+  private _renderIngredientsSection(recipe: MealieRecipe): TemplateResult | typeof nothing {
+    if (!recipe.ingredients?.length) return nothing;
+    return this.renderDetailsSection(
+      'mdi:food-apple',
+      this.localize('dialog.ingredients'),
+      this._renderIngredients(recipe),
+      this._renderServingsControl(),
+      'recipe-ingredients-section'
+    );
+  }
+
+  private _renderInstructionsSection(recipe: MealieRecipe): TemplateResult | typeof nothing {
+    if (!recipe.instructions?.length) return nothing;
+    return this.renderDetailsSection(
+      'mdi:chef-hat',
+      this.localize('dialog.instructions'),
+      html`<ol class="recipe-steps">
+        ${recipe.instructions.map((instruction, index) => this._renderInstruction(instruction, index))}
+      </ol>`,
+      nothing,
+      'recipe-instructions-section'
+    );
   }
 
   private _renderDetail(): TemplateResult {
     const recipe = this._detail!;
-    const timeRows = this.buildTimeRows(recipe);
+    const hasBothColumns = !!recipe.ingredients?.length && !!recipe.instructions?.length;
 
     return html`
-      <div class="dialog-body">
-        ${this.renderRecipeImage(recipe, !!this.config?.show_image, DIALOG_IMAGE_APPEARANCE)}
-
-        <div class="recipe-meta">
-          ${this.renderFavoriteButton(recipe, this.config.show_favorite ?? false, this.configEntryId)}
-          ${this._renderInteractiveRating(this._detail, !!this.config?.show_rating, this.configEntryId)}
-          ${this.renderServings(recipe, !!this.config.show_servings)}
+      <div class="dialog-body recipe-detail">
+        ${this._renderHero(recipe)} ${this._renderTimeChips(recipe)}
+        <div class="recipe-detail-columns ${hasBothColumns ? 'two-columns' : ''}">
+          ${this._renderIngredientsSection(recipe)} ${this._renderInstructionsSection(recipe)}
         </div>
-        ${this.renderRecipeTags(recipe, this.config)} ${this._renderSourceLink(recipe)}
-        ${timeRows.length ? this.renderDetailsSection('mdi:clock-outline', this.localize('dialog.times'), this.renderTimeRows(timeRows)) : nothing}
-        ${recipe.ingredients?.length
-          ? this.renderDetailsSection(
-              'mdi:food-apple',
-              this.localize('dialog.ingredients'),
-              html`${this._renderServingsControl()} ${this._renderIngredients(recipe)}`
-            )
-          : nothing}
-        ${recipe.instructions?.length
-          ? this.renderDetailsSection(
-              'mdi:chef-hat',
-              this.localize('dialog.instructions'),
-              html`<ol>
-                ${recipe.instructions.map((ins) => this._renderInstruction(ins))}
-              </ol>`
-            )
-          : nothing}
       </div>
     `;
   }

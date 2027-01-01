@@ -349,6 +349,15 @@ my-theme:
   mealie-dialog-image-height: 200px
 ```
 
+#### Recipe dialog layout
+
+The recipe dialog opens full screen. On wide screens the image sits next to the description, rating and tags, the times are shown as chips, and the ingredients stay visible in a left column while you scroll through the numbered steps. On narrow screens everything stacks in a single column. The content width is capped at 1200 px; to change it, define the `--mealie-dialog-content-max-width` variable in your theme:
+
+```yaml
+my-theme:
+  mealie-dialog-content-max-width: 1000px
+```
+
 #### Serving images through Home Assistant
 
 If Mealie must stay on your home network while Home Assistant is reachable remotely, let Home Assistant serve the images through its `/local/` path:
