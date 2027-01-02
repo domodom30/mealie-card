@@ -1,6 +1,6 @@
 import { html, nothing, TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
-import type { BaseMealieCardConfig, CardActionId, DisplayOptions, HomeAssistant, PressAction, RecipeDetailOptions, RecipeViewMode, TimerDoneAction, ValueChangedEvent } from '../types';
+import type { BaseMealieCardConfig, CardActionId, DisplayOptions, HomeAssistant, PressAction, RecipeViewMode, TimerDoneAction, ValueChangedEvent } from '../types';
 import { renderBool, renderSelect, renderText } from '../utils/editor-renders';
 import { cardActionLabelKey, cardActionMenuOption, isCardActionSupported } from '../utils/card-actions.js';
 import { getMealieRecipes } from '../utils/mealie-api.js';
@@ -8,23 +8,12 @@ import { isDirectImageRef } from '../utils/image-proxy.js';
 import { imageBaseUrls, isHttpUrl, isImageSource } from '../utils/mealie-url.js';
 import { DEFAULT_MEALIE_GROUP_SLUG } from '../config.card.js';
 import { resolveRecipeDetails } from '../utils/recipe-details.js';
+import type { HASSDomEvent } from '../utils/fire-event.js';
+import type { RecipeDialogOptions } from './recipe-layout-editor';
+import './recipe-layout-editor';
 import { MealieCardEditorCore } from './card-editor-core';
 
 type PressActionKey = 'recipe_tap_action' | 'recipe_double_tap_action' | 'recipe_hold_action';
-
-const RECIPE_DETAIL_LABELS: readonly { key: keyof RecipeDetailOptions; labelKey: string }[] = [
-  { key: 'show_image', labelKey: 'editor.show_image' },
-  { key: 'show_rating', labelKey: 'editor.show_rating' },
-  { key: 'show_description', labelKey: 'editor.show_description' },
-  { key: 'show_categories', labelKey: 'editor.show_categories' },
-  { key: 'show_tags', labelKey: 'editor.show_tags' },
-  { key: 'show_times', labelKey: 'dialog.times' },
-  { key: 'show_servings', labelKey: 'editor.show_servings' },
-  { key: 'show_ingredients', labelKey: 'dialog.ingredients' },
-  { key: 'show_instructions', labelKey: 'dialog.instructions' },
-  { key: 'show_notes', labelKey: 'dialog.notes' },
-  { key: 'show_nutrition', labelKey: 'dialog.nutrition' },
-];
 
 export type PressActionDefaults = Record<PressActionKey, PressAction>;
 
@@ -184,21 +173,28 @@ export abstract class BaseMealieCardEditor<T extends BaseMealieCardConfig & Disp
     `;
   }
 
-  private _setRecipeDetail(key: keyof RecipeDetailOptions, shown: boolean): void {
-    this._commitConfig({ ...this.config, recipe_details: { ...this.config.recipe_details, [key]: shown } });
+  private _setRecipeDialogOptions({ recipe_details, recipe_layout }: RecipeDialogOptions): void {
+    const { recipe_details: _details, recipe_layout: _layout, ...rest } = this.config;
+    this._commitConfig({ ...rest, ...(recipe_details && { recipe_details }), ...(recipe_layout && { recipe_layout }) } as T);
+  }
+
+  protected supportsFavoriteInRecipe(): boolean {
+    return false;
   }
 
   private _renderRecipeDetailsPanel(): TemplateResult {
-    const details = resolveRecipeDetails(this.config);
+    const { recipe_details, recipe_layout } = this.config;
     return html`
       <ha-expansion-panel outlined class="nested-panel" .header=${this.localize('editor.settings_recipe_details')}>
-        <ha-icon slot="leading-icon" icon="mdi:text-box-check-outline"></ha-icon>
-        <div class="settings-fields recipe-details-fields">
-          ${RECIPE_DETAIL_LABELS.map(({ key, labelKey }) => {
-            const unavailable = key === 'show_image' && !this._showImageAllowed;
-            return renderBool(details[key] && !unavailable, this.localize(labelKey), (shown) => this._setRecipeDetail(key, shown), unavailable);
-          })}
-        </div>
+        <ha-icon slot="leading-icon" icon="mdi:page-layout-body"></ha-icon>
+        <mealie-recipe-layout-editor
+          .hass=${this.hass}
+          .options=${{ recipe_details, recipe_layout }}
+          .details=${resolveRecipeDetails(this.config)}
+          .imageAllowed=${this._showImageAllowed}
+          .favoriteAvailable=${this.supportsFavoriteInRecipe()}
+          @recipe-options-changed=${(e: HASSDomEvent<RecipeDialogOptions>) => this._setRecipeDialogOptions(e.detail)}
+        ></mealie-recipe-layout-editor>
       </ha-expansion-panel>
     `;
   }

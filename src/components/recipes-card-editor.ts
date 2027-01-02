@@ -29,6 +29,10 @@ export class MealieRecipeCardEditor extends BaseMealieCardEditor<MealieRecipeCar
     `;
   }
 
+  protected override supportsFavoriteInRecipe(): boolean {
+    return this._favoritesSupported;
+  }
+
   private _sortOptions(): { value: RecipeSortOrder; label: string }[] {
     return RECIPE_SORT_ORDERS.map((value) => ({ value, label: this.localize(`editor.sort_${value}`) }));
   }

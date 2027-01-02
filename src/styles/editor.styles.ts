@@ -78,6 +78,59 @@ export const editorStyles = css`
     border-color: var(--primary-color);
   }
 
+  .layout-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ha-space-3, 12px);
+    padding: var(--ha-space-3, 12px) 0;
+  }
+  .layout-zone {
+    border: 1px solid var(--divider-color);
+    border-radius: var(--ha-border-radius-md, 8px);
+    padding: var(--ha-space-2, 8px) var(--ha-space-3, 12px);
+  }
+  .layout-zone-title {
+    color: var(--secondary-text-color);
+    font-size: var(--ha-font-size-s, 12px);
+    font-weight: var(--ha-font-weight-medium, 500);
+  }
+  .layout-zone-empty {
+    padding: var(--ha-space-2, 8px) 0;
+    color: var(--disabled-text-color);
+    font-size: var(--ha-font-size-m, 14px);
+  }
+  .layout-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ha-space-1, 4px);
+  }
+  .layout-row .switch-row {
+    flex: 1;
+    min-width: 0;
+    margin-inline-start: var(--ha-space-2, 8px);
+  }
+  .layout-move {
+    display: flex;
+    padding: var(--ha-space-1, 4px);
+    border: none;
+    border-radius: var(--ha-border-radius-sm, 4px);
+    background: none;
+    color: var(--secondary-text-color);
+    cursor: pointer;
+    --mdc-icon-size: 20px;
+  }
+  .layout-move:hover:not(:disabled) {
+    background: var(--secondary-background-color);
+    color: var(--primary-text-color);
+  }
+  .layout-move:focus-visible {
+    outline: 2px solid var(--primary-color);
+  }
+  .layout-move:disabled {
+    color: var(--disabled-text-color);
+    cursor: default;
+  }
+
   .editor-version {
     display: flex;
     align-items: center;

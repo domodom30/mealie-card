@@ -2,7 +2,8 @@
 
 ### ✨ New Features
 
-- **Recipe dialog content** — New `recipe_details` option on both cards to choose what the recipe dialog shows, independently of the card: keep compact cards and open a complete recipe. It can be set in the *Opening recipes* panel of the visual editor (#126).
+- **Recipe dialog content** — New `recipe_details` option on both cards to choose what the recipe dialog shows, independently of the card: keep compact cards and open a complete recipe. It can be set in the visual editor, under *Opening recipes* (#126).
+- **Recipe dialog layout** — New `recipe_layout` option on both cards to arrange the recipe dialog: place each detail below or next to the image, in the left or right column, or at full width, and choose the order. The image size and position, the sections folded when opening and the content width can also be set. Everything is available in the visual editor, with a button to restore the default layout.
 - **Nutrition facts** — The recipe dialog shows the nutrition facts stored in Mealie. Requires Home Assistant 2026.10 or later.
 - **Recipe notes** — The recipe dialog shows the notes of a recipe. A note linked to a step is displayed with this step, including in cooking mode. Requires Home Assistant 2026.10 or later.
 - **Shopping lists without an extra component** — Recipes and meal plans can be added to a shopping list with the Mealie integration bundled with Home Assistant. Only the selected ingredients are added, and retrying after a failure no longer adds items twice.
@@ -14,7 +15,7 @@
 
 - **Recipe grid** — The grid now goes through 3 and 4 columns instead of jumping from 2 to 5, so that recipes stay readable on medium widths.
 - **New recipe cards are paginated** — Recipe cards added from the card picker show 24 recipes per page. Existing cards are unchanged.
-- **Recipe yield** — The recipe dialog always shows the yield of a recipe without a number of servings, unless `show_servings` is turned off in `recipe_details`.
+- **Recipe yield** — The recipe dialog always shows the yield of a recipe without a number of servings, next to the ingredients title, unless `show_servings` is turned off in `recipe_details`.
 - **Ingredients column** — The ingredients of the recipe dialog still scroll on their own on wide screens, without showing a scrollbar.
 - **Recipe dialog header** — The rating is now below the image, and only the description is next to it. Tags and the source link are shown below.
 - **No external request in the editor** — The support link uses a local icon and a translated label instead of a remote image.
@@ -35,6 +36,7 @@
 | Option | Card | Default | Description |
 | -------- | ------ | --------- | ------------- |
 | `recipe_details` | Both | - | Details shown in the recipe dialog; see the README for the available keys |
+| `recipe_layout` | Both | - | Arrangement and appearance of the recipe dialog; see the README for the available keys |
 
 ---
 

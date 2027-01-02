@@ -1,11 +1,28 @@
 import { html, nothing, TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import { DIALOG_IMAGE_APPEARANCE, RecipeRenderMixin } from '../utils/recipe-render-mixin';
 import { getRecipe, type MealieShoppingList } from '../utils/mealie-api.js';
 import { ShoppingListsController } from '../utils/shopping-lists-controller.js';
 import { formatIngredientText } from '../utils/format.js';
 import { FAVORITE_TOGGLED, RECIPE_RATED, SHOPPING_LIST_UPDATED, subscribeMealieEvent, Unsubscribe } from '../utils/events.js';
-import type { MealieRecipe, MealieRecipeCardConfig, RecipeDetailOptions, RecipeIngredient, RecipeInstruction, RecipeLike, ValueChangedEvent } from '../types';
+import {
+  RECIPE_IMAGE_POSITIONS,
+  RECIPE_ZONES,
+  type MealieRecipe,
+  type MealieRecipeCardConfig,
+  type RecipeCollapsibleSection,
+  type RecipeDetailOptions,
+  type RecipeElement,
+  type RecipeIngredient,
+  type RecipeInstruction,
+  type RecipeLayoutOptions,
+  type RecipeLike,
+  type RecipeZone,
+  type ValueChangedEvent,
+} from '../types';
+import { collapsedSections, recipeLayoutStyles, resolveRecipeZones } from '../utils/recipe-layout.js';
 import type { CookTimerStore } from '../utils/cook-timers.js';
 import type { HASSDomEvent } from '../utils/fire-event.js';
 import { renderCheckableIngredient, renderIngredientSectionTitle } from '../utils/ingredient-render.js';
@@ -19,6 +36,30 @@ import './cook-mode';
 import { defineOnce } from '../utils/define-once.js';
 import { isHttpUrl, openRecipeInBrowser } from '../utils/mealie-url.js';
 import type { LovelaceCardElement } from '../types/window';
+
+type ElementContent = TemplateResult | typeof nothing;
+
+interface RenderedZone {
+  elements: RecipeElement[];
+  content: ElementContent;
+}
+
+const INLINE_ELEMENTS: ReadonlySet<RecipeElement> = new Set(['rating', 'favorite', 'categories', 'tags', 'source']);
+
+function groupInlineElements(shown: readonly { element: RecipeElement; content: ElementContent }[]): ElementContent[] {
+  const groups: { inline: boolean; contents: ElementContent[] }[] = [];
+  for (const { element, content } of shown) {
+    const inline = INLINE_ELEMENTS.has(element);
+    const last = groups[groups.length - 1];
+    if (inline && last?.inline) last.contents.push(content);
+    else groups.push({ inline, contents: [content] });
+  }
+  return groups.map(({ inline, contents }) => (inline ? html`<div class="recipe-inline">${contents}</div>` : html`${contents}`));
+}
+
+function imagePosition(layout?: RecipeLayoutOptions): string {
+  return RECIPE_IMAGE_POSITIONS.find((position) => position === layout?.image_position) ?? 'left';
+}
 
 @defineOnce('mealie-recipe-dialog')
 export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
@@ -35,6 +76,7 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
   @state() private _cooking = false;
   @state() private _checkedIngredients: ReadonlySet<number> = new Set();
   @state() private _shoppingSelection: ReadonlySet<number> = new Set();
+  @state() private _openedSections: ReadonlySet<RecipeCollapsibleSection> = new Set();
   private readonly _shoppingLists = new ShoppingListsController(this);
   private _baseServings = 0;
   private _loadToken = 0;
@@ -99,6 +141,7 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
   }
 
   protected onOpen(): void {
+    this._openedSections = new Set();
     this._shoppingDialogOpen = false;
     this._cooking = false;
     if (this.hass) void this._shoppingLists.load(this.hass, this.configEntryId, this.defaultShoppingListId);
@@ -399,58 +442,63 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
     `;
   }
 
-  private _renderHeroMeta(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult | typeof nothing {
-    const parts = [
-      this._renderInteractiveRating(recipe, details.show_rating, this.configEntryId),
-      this.renderFavoriteButton(recipe, this.config.show_favorite ?? false, this.configEntryId),
-      this._baseServings > 0 ? nothing : this.renderServings(recipe, details.show_servings),
-    ];
-    return parts.some((part) => part !== nothing) ? html`<div class="recipe-meta">${parts}</div>` : nothing;
+  private _renderServings(recipe: MealieRecipe): ElementContent {
+    if (this._baseServings > 0) return this._renderServingsControl();
+    const servings = this.renderServings(recipe, true);
+    return servings === nothing ? nothing : html`<span class="recipe-yield">${servings}</span>`;
   }
 
-  private _renderHeroMedia(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult | typeof nothing {
-    const image = this.renderRecipeImage(recipe, details.show_image, DIALOG_IMAGE_APPEARANCE);
-    const meta = this._renderHeroMeta(recipe, details);
-    return image === nothing && meta === nothing ? nothing : html`<div class="recipe-hero-media">${image} ${meta}</div>`;
+  private _toggleSection(section: RecipeCollapsibleSection): void {
+    const next = new Set(this._openedSections);
+    if (!next.delete(section)) next.add(section);
+    this._openedSections = next;
   }
 
-  private _renderHero(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult {
-    return html`
-      <header class="recipe-hero">
-        ${this._renderHeroMedia(recipe, details)} ${this.renderRecipeDescription(recipe.description ?? '', details.show_description)}
-      </header>
-      ${this.renderRecipeTags(recipe, details)} ${this._renderSourceLink(recipe)}
-    `;
+  private _renderSection(
+    section: RecipeCollapsibleSection,
+    icon: string,
+    label: string,
+    content: TemplateResult,
+    headerActions: ElementContent = nothing
+  ): TemplateResult {
+    const collapsible = collapsedSections(this.config.recipe_layout).has(section);
+    return this.renderDetailsSection(icon, label, content, {
+      headerActions,
+      sectionClass: `recipe-${section}-section`,
+      collapsible,
+      open: !collapsible || this._openedSections.has(section),
+      onToggle: () => this._toggleSection(section),
+    });
   }
 
   private _renderIngredientsSection(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult | typeof nothing {
     if (!details.show_ingredients || !recipe.ingredients?.length) return nothing;
-    return this.renderDetailsSection(
+    return this._renderSection(
+      'ingredients',
       'mdi:food-apple',
       this.localize('dialog.ingredients'),
       this._renderIngredients(recipe),
-      details.show_servings ? this._renderServingsControl() : nothing,
-      'recipe-ingredients-section'
+      details.show_servings ? this._renderServings(recipe) : nothing
     );
   }
 
   private _renderInstructionsSection(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult | typeof nothing {
     if (!details.show_instructions || !recipe.instructions?.length) return nothing;
-    return this.renderDetailsSection(
+    return this._renderSection(
+      'instructions',
       'mdi:chef-hat',
       this.localize('dialog.instructions'),
       html`<ol class="recipe-steps">
         ${recipe.instructions.map((instruction, index) => this._renderInstruction(instruction, index, details.show_notes))}
-      </ol>`,
-      nothing,
-      'recipe-instructions-section'
+      </ol>`
     );
   }
 
   private _renderNotesSection(recipe: MealieRecipe): TemplateResult | typeof nothing {
     const notes = generalNotes(recipe);
     if (!notes.length) return nothing;
-    return this.renderDetailsSection(
+    return this._renderSection(
+      'notes',
       'mdi:note-text-outline',
       this.localize('dialog.notes'),
       html`<div class="recipe-notes">${renderNotes(notes)}</div>`
@@ -460,7 +508,8 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
   private _renderNutritionSection(recipe: MealieRecipe): TemplateResult | typeof nothing {
     const rows = nutritionRows(recipe.nutrition, this._lang);
     if (!rows.length) return nothing;
-    return this.renderDetailsSection(
+    return this._renderSection(
+      'nutrition',
       'mdi:nutrition',
       this.localize('dialog.nutrition'),
       html`<dl class="recipe-nutrition">
@@ -476,18 +525,90 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
     );
   }
 
+  private _renderElement(element: RecipeElement, recipe: MealieRecipe, details: RecipeDetailOptions): ElementContent {
+    switch (element) {
+      case 'rating':
+        return this._renderInteractiveRating(recipe, details.show_rating, this.configEntryId);
+      case 'favorite':
+        return this.renderFavoriteButton(recipe, details.show_favorite && this.isFavorite !== null, this.configEntryId);
+      case 'description':
+        return this.renderRecipeDescription(recipe.description ?? '', details.show_description);
+      case 'categories':
+        return this.renderRecipeTags(recipe, { show_categories: details.show_categories, show_tags: false });
+      case 'tags':
+        return this.renderRecipeTags(recipe, { show_categories: false, show_tags: details.show_tags });
+      case 'source':
+        return details.show_source ? this._renderSourceLink(recipe) : nothing;
+      case 'times':
+        return details.show_times ? this._renderTimeChips(recipe) : nothing;
+      case 'ingredients':
+        return this._renderIngredientsSection(recipe, details);
+      case 'instructions':
+        return this._renderInstructionsSection(recipe, details);
+      case 'notes':
+        return details.show_notes ? this._renderNotesSection(recipe) : nothing;
+      case 'nutrition':
+        return details.show_nutrition ? this._renderNutritionSection(recipe) : nothing;
+    }
+  }
+
+  private _renderZones(recipe: MealieRecipe, details: RecipeDetailOptions): Record<RecipeZone, RenderedZone> {
+    const zones = resolveRecipeZones(this.config.recipe_layout);
+    const renderZone = (zone: RecipeZone): RenderedZone => {
+      const shown = zones[zone].flatMap((element) => {
+        const content = this._renderElement(element, recipe, details);
+        return content === nothing ? [] : [{ element, content }];
+      });
+      return {
+        elements: shown.map(({ element }) => element),
+        content: shown.length ? html`<div class="recipe-zone zone-${zone}">${groupInlineElements(shown)}</div>` : nothing,
+      };
+    };
+    return Object.fromEntries(RECIPE_ZONES.map((zone) => [zone, renderZone(zone)])) as Record<RecipeZone, RenderedZone>;
+  }
+
+  private _renderHero(recipe: MealieRecipe, details: RecipeDetailOptions, below: RenderedZone, beside: RenderedZone): ElementContent {
+    const image = this.renderRecipeImage(recipe, details.show_image, DIALOG_IMAGE_APPEARANCE);
+    const hasMedia = image !== nothing || below.content !== nothing;
+    if (!hasMedia && beside.content === nothing) return nothing;
+    return html`
+      <header class="recipe-hero image-${imagePosition(this.config.recipe_layout)}">
+        ${hasMedia ? html`<div class="recipe-hero-media">${image} ${below.content}</div>` : nothing} ${beside.content}
+      </header>
+    `;
+  }
+
+  private _renderColumns(left: RenderedZone, right: RenderedZone): ElementContent {
+    if (left.content === nothing && right.content === nothing) return nothing;
+    const columns = [left, right].filter(({ content }) => content !== nothing);
+    return html`
+      <div class="recipe-detail-columns ${columns.length > 1 ? 'two-columns' : ''}">
+        ${columns.map(
+          ({ elements, content }) => html`
+            <div
+              class=${classMap({
+                'recipe-column': true,
+                'main-column': elements.includes('instructions'),
+                'sticky-column': elements.length === 1 && elements[0] === 'ingredients',
+              })}
+            >
+              ${content}
+            </div>
+          `
+        )}
+      </div>
+    `;
+  }
+
   private _renderDetail(): TemplateResult {
     const recipe = this._detail!;
     const details = this._details;
-    const hasBothColumns = details.show_ingredients && details.show_instructions && !!recipe.ingredients?.length && !!recipe.instructions?.length;
+    const zones = this._renderZones(recipe, details);
 
     return html`
-      <div class="dialog-body recipe-detail">
-        ${this._renderHero(recipe, details)} ${details.show_times ? this._renderTimeChips(recipe) : nothing}
-        <div class="recipe-detail-columns ${hasBothColumns ? 'two-columns' : ''}">
-          ${this._renderIngredientsSection(recipe, details)} ${this._renderInstructionsSection(recipe, details)}
-        </div>
-        ${details.show_notes ? this._renderNotesSection(recipe) : nothing} ${details.show_nutrition ? this._renderNutritionSection(recipe) : nothing}
+      <div class="dialog-body recipe-detail" style=${styleMap(recipeLayoutStyles(this.config.recipe_layout))}>
+        ${this._renderHero(recipe, details, zones.below_image, zones.beside_image)} ${zones.top.content}
+        ${this._renderColumns(zones.left, zones.right)} ${zones.bottom.content}
       </div>
     `;
   }

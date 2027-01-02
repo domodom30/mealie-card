@@ -49,6 +49,14 @@ export interface CardAction {
   onClick: () => void;
 }
 
+export interface DetailsSectionOptions {
+  headerActions: TemplateResult | typeof nothing;
+  sectionClass: string;
+  collapsible: boolean;
+  open: boolean;
+  onToggle: () => void;
+}
+
 export interface RecipeImageAppearance {
   variant?: ImageVariant;
   containerClass: string;
@@ -370,20 +378,22 @@ export const RecipeRenderMixin = <T extends Constructor<LitElement>>(superClass:
       </div>`;
     }
 
-    protected renderDetailsSection(
-      icon: string,
-      label: string,
-      content: TemplateResult,
-      headerActions: TemplateResult | typeof nothing = nothing,
-      sectionClass = ''
-    ): TemplateResult {
+    protected renderDetailsSection(icon: string, label: string, content: TemplateResult, options: DetailsSectionOptions): TemplateResult {
+      const { headerActions, sectionClass, collapsible, open, onToggle } = options;
+      const title = html`<ha-icon icon=${icon}></ha-icon>${label}`;
       return html`
         <section class="recipe-section ${sectionClass}">
           <div class="recipe-section-header">
-            <h3 class="recipe-section-title"><ha-icon icon=${icon}></ha-icon>${label}</h3>
-            ${headerActions}
+            <h3 class="recipe-section-title">
+              ${collapsible
+                ? html`<button type="button" class="recipe-section-toggle" aria-expanded=${open ? 'true' : 'false'} @click=${onToggle}>
+                    ${title}<ha-icon class="recipe-section-chevron" icon=${open ? 'mdi:chevron-up' : 'mdi:chevron-down'}></ha-icon>
+                  </button>`
+                : title}
+            </h3>
+            ${open ? headerActions : nothing}
           </div>
-          <div class="recipe-section-content">${content}</div>
+          ${open ? html`<div class="recipe-section-content">${content}</div>` : nothing}
         </section>
       `;
     }

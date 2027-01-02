@@ -81,6 +81,23 @@ export interface RecipeDetailOptions {
   show_instructions: boolean;
   show_notes: boolean;
   show_nutrition: boolean;
+  show_favorite: boolean;
+  show_source: boolean;
+}
+
+export const RECIPE_ZONES = ['below_image', 'beside_image', 'top', 'left', 'right', 'bottom'] as const;
+export type RecipeZone = (typeof RECIPE_ZONES)[number];
+export const RECIPE_COLLAPSIBLE_SECTIONS = ['ingredients', 'instructions', 'notes', 'nutrition'] as const;
+export type RecipeCollapsibleSection = (typeof RECIPE_COLLAPSIBLE_SECTIONS)[number];
+export type RecipeElement = RecipeCollapsibleSection | 'rating' | 'favorite' | 'description' | 'categories' | 'tags' | 'source' | 'times';
+export const RECIPE_IMAGE_SIZES = ['small', 'medium', 'large'] as const;
+export const RECIPE_IMAGE_POSITIONS = ['left', 'right', 'top'] as const;
+
+export interface RecipeLayoutOptions extends Partial<Record<RecipeZone, RecipeElement[]>> {
+  image_size?: (typeof RECIPE_IMAGE_SIZES)[number];
+  image_position?: (typeof RECIPE_IMAGE_POSITIONS)[number];
+  collapsed?: RecipeCollapsibleSection[];
+  max_width?: number;
 }
 
 export type RecipeViewMode = 'dialog' | 'webview' | 'browser';
@@ -109,6 +126,7 @@ export interface BaseMealieCardConfig extends LovelaceCardConfig, RecipeMenuOpti
   image_url?: string;
   recipe_view?: RecipeViewMode;
   recipe_details?: Partial<RecipeDetailOptions>;
+  recipe_layout?: RecipeLayoutOptions;
   mealie_group_slug?: string;
   language?: string;
   recipe_tap_action?: PressAction;

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MealieMealplanCardEditor } from '../../src/components/mealplan-card-editor.js';
+import type { MealieRecipeLayoutEditor } from '../../src/components/recipe-layout-editor.js';
 import type { MealieMealplanCardConfig } from '../../src/types.js';
 import { createFakeHass } from '../helpers/hass.js';
 
@@ -39,29 +40,65 @@ describe('support link', () => {
   });
 });
 
-describe('recipe details', () => {
-  function toggles(editor: MealieMealplanCardEditor): Map<string | undefined, HTMLInputElement> {
-    const rows = [...(editor.shadowRoot?.querySelectorAll('.recipe-details-fields .switch-row') ?? [])];
-    return new Map(rows.map((row) => [row.querySelector('.switch-label')?.textContent ?? undefined, row.querySelector('ha-switch') as HTMLInputElement]));
+describe('recipe content and layout', () => {
+  async function openLayout(config: Partial<MealieMealplanCardConfig>) {
+    const editor = await mountEditor(config);
+    const layout = editor.shadowRoot?.querySelector<MealieRecipeLayoutEditor>('mealie-recipe-layout-editor');
+    await layout?.updateComplete;
+    const changed = vi.fn<(config: MealieMealplanCardConfig) => void>();
+    editor.addEventListener('config-changed', (event) => changed((event as CustomEvent<{ config: MealieMealplanCardConfig }>).detail.config));
+    const settle = async () => {
+      await editor.updateComplete;
+      await layout?.updateComplete;
+    };
+    return { layout, settle, lastConfig: () => changed.mock.lastCall?.[0] };
+  }
+
+  function row(layout: MealieRecipeLayoutEditor | null | undefined, element: string): HTMLElement | null | undefined {
+    return layout?.shadowRoot?.querySelector<HTMLElement>(`[data-element="${element}"]`);
+  }
+
+  function moveButtons(layout: MealieRecipeLayoutEditor | null | undefined, element: string): HTMLButtonElement[] {
+    return [...(row(layout, element)?.querySelectorAll<HTMLButtonElement>('.layout-move') ?? [])];
   }
 
   it('shows the effective value and only saves what is changed', async () => {
-    const editor = await mountEditor({ show_description: true });
-    const changed = vi.fn<(config: MealieMealplanCardConfig) => void>();
-    editor.addEventListener('config-changed', (event) => changed((event as CustomEvent<{ config: MealieMealplanCardConfig }>).detail.config));
-    const fields = toggles(editor);
-    expect(fields.get('Description')?.checked).toBe(true);
-    expect(fields.get('Ingrédients')?.checked).toBe(true);
-    expect(fields.get('Afficher les tags')?.checked).toBe(false);
+    const { layout, lastConfig } = await openLayout({ show_description: true });
+    const toggle = (element: string) => row(layout, element)?.querySelector<HTMLInputElement>('ha-switch');
+    expect(toggle('description')?.checked).toBe(true);
+    expect(toggle('ingredients')?.checked).toBe(true);
+    const tags = toggle('tags');
+    expect(tags?.checked).toBe(false);
 
-    const tags = fields.get('Afficher les tags');
     if (tags) tags.checked = true;
     tags?.dispatchEvent(new Event('change'));
-    expect(changed.mock.lastCall?.[0]).toMatchObject({ show_description: true, recipe_details: { show_tags: true } });
-    expect(Object.keys(changed.mock.lastCall?.[0].recipe_details ?? {})).toEqual(['show_tags']);
+    expect(lastConfig()?.recipe_details).toEqual({ show_tags: true });
+    expect(lastConfig()?.recipe_layout).toBeUndefined();
   });
 
-  it('is only offered when recipes open inside the card', async () => {
-    expect(toggles(await mountEditor({ recipe_view: 'browser' })).size).toBe(0);
+  it('moves an element through the zones and keeps the focus on its button', async () => {
+    const { layout, settle, lastConfig } = await openLayout({});
+    moveButtons(layout, 'nutrition')[0].click();
+    await settle();
+    expect(lastConfig()?.recipe_layout?.bottom).toEqual(['nutrition', 'notes']);
+    moveButtons(layout, 'nutrition')[0].click();
+    await settle();
+    expect(lastConfig()?.recipe_layout).toMatchObject({ right: ['instructions', 'nutrition'], bottom: ['notes'] });
+    expect(layout?.shadowRoot?.activeElement).toBe(moveButtons(layout, 'nutrition')[0]);
+    expect(moveButtons(layout, 'rating')[0].disabled).toBe(true);
+    expect(moveButtons(layout, 'notes')[1].disabled).toBe(true);
+  });
+
+  it('restores the default layout', async () => {
+    const { layout, lastConfig } = await openLayout({ show_tags: true, recipe_details: { show_notes: false }, recipe_layout: { image_size: 'large' } });
+    layout?.shadowRoot?.querySelector<HTMLElement>('ha-button')?.click();
+    expect(lastConfig()).toMatchObject({ show_tags: true });
+    expect(Object.keys(lastConfig() ?? {})).not.toEqual(expect.arrayContaining(['recipe_details']));
+    expect(Object.keys(lastConfig() ?? {})).not.toEqual(expect.arrayContaining(['recipe_layout']));
+  });
+
+  it('is only offered when recipes open inside the card, without the favorites the meal plan does not know', async () => {
+    expect((await openLayout({ recipe_view: 'browser' })).layout).toBeNull();
+    expect(row((await openLayout({})).layout, 'favorite')).toBeNull();
   });
 });

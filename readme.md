@@ -174,6 +174,7 @@ recipes_columns: 2
 | `image_url` | string | No | - | Where to load recipe images from, tried before `url`: another Mealie URL, or a local path served by Home Assistant such as `/local/mealie`. Images missing there fall back to `url` — see [Serving images through Home Assistant](#serving-images-through-home-assistant) |
 | `recipe_view` | string | No | `dialog` | Where the *view recipe* button opens the recipe: `dialog` (inside the card), `webview` (embedded Mealie page), `browser` (new tab). Falls back to `dialog` when `url` is not set |
 | `recipe_details` | map | No | - | Details shown in the recipe dialog, independently of the card — see [Recipe dialog content](#recipe-dialog-content) |
+| `recipe_layout` | map | No | - | Where each detail is placed in the recipe dialog, and its appearance — see [Recipe dialog layout](#recipe-dialog-layout) |
 | `mealie_group_slug` | string | No | `home` | Group segment of the Mealie recipe URL (`/g/{group}/r/{slug}`). Only matters for unauthenticated access |
 | `language` | string | No | HA language | Language of the card (e.g. `fr-CA`, `fr-BE`). Overrides the Home Assistant language, useful for regional variants HA doesn't offer |
 | `day_offset` | number \| string | No | `0` | Which days to display: a single offset (`0` = today, `1` = tomorrow, …) for one day, or an inclusive range such as `0-6` (today and the next 6 days) or `1-7` (tomorrow through 7 days ahead). Capped at 31 days |
@@ -257,6 +258,7 @@ show_total_time: true
 | `image_url` | string | No | - | Where to load recipe images from, tried before `url`: another Mealie URL, or a local path served by Home Assistant such as `/local/mealie`. Images missing there fall back to `url` — see [Serving images through Home Assistant](#serving-images-through-home-assistant) |
 | `recipe_view` | string | No | `dialog` | Where the *view recipe* button opens the recipe: `dialog` (inside the card), `webview` (embedded Mealie page), `browser` (new tab). Falls back to `dialog` when `url` is not set |
 | `recipe_details` | map | No | - | Details shown in the recipe dialog, independently of the card — see [Recipe dialog content](#recipe-dialog-content) |
+| `recipe_layout` | map | No | - | Where each detail is placed in the recipe dialog, and its appearance — see [Recipe dialog layout](#recipe-dialog-layout) |
 | `mealie_group_slug` | string | No | `home` | Group segment of the Mealie recipe URL (`/g/{group}/r/{slug}`). Only matters for unauthenticated access |
 | `language` | string | No | HA language | Language of the card (e.g. `fr-CA`, `fr-BE`). Overrides the Home Assistant language, useful for regional variants HA doesn't offer |
 | `result_limit` | number | No | `9999` | Maximum number of recipes to display. The default shows all recipes; the visual editor accepts 1–100. Ignored when `page_size` is set |
@@ -374,7 +376,7 @@ my-theme:
 
 #### Recipe dialog content
 
-By default, the recipe dialog shows the image, rating, description, categories and tags when they are enabled on the card, and every other detail the recipe contains. `recipe_details` changes this for the dialog only, for example to keep compact cards and a complete recipe. It is also available in the visual editor, under *Opening recipes*.
+By default, the recipe dialog shows the image, rating, description, categories and tags when they are enabled on the card, and every other detail the recipe contains. `recipe_details` changes this for the dialog only, for example to keep compact cards and a complete recipe. It is also available in the visual editor, under *Opening recipes* → *Recipe content and layout*.
 
 ```yaml
 type: custom:mealie-recipe-card
@@ -388,16 +390,46 @@ recipe_details:
 
 | Key | Default |
 |-----|---------|
-| `show_image`, `show_rating`, `show_description`, `show_categories`, `show_tags` | Same as the card |
-| `show_times`, `show_servings`, `show_ingredients`, `show_instructions`, `show_notes`, `show_nutrition` | `true` |
+| `show_image`, `show_rating`, `show_description`, `show_categories`, `show_tags`, `show_favorite` | Same as the card |
+| `show_times`, `show_source`, `show_servings`, `show_ingredients`, `show_instructions`, `show_notes`, `show_nutrition` | `true` |
 
-`show_servings` covers the servings selector, and the yield of recipes without a number of servings. The selector is part of the ingredients section.
+`show_servings` covers the servings selector, and the yield of recipes without a number of servings. Both are part of the ingredients section. `show_favorite` only works from the recipe card, and requires the favorites actions — see [optional actions](#optional-actions).
 
 Nutrition facts and notes need Home Assistant 2026.10 or later, and only appear when the recipe has some. Nutrition facts are shown as stored in Mealie, which does not say whether they apply to one serving or to the whole recipe, so they do not change with the chosen servings. A note linked to a step is displayed with this step, including in cooking mode.
 
 #### Recipe dialog layout
 
-The recipe dialog opens full screen. On wide screens the image, with the rating below it, sits next to the description, followed by the tags; the times are shown as chips, and the ingredients stay visible in a left column while you scroll through the numbered steps. On narrow screens everything stacks in a single column. The content width is capped at 1200 px; to change it, define the `--mealie-dialog-content-max-width` variable in your theme:
+The recipe dialog opens full screen. On wide screens the image, with the rating below it, sits next to the description, followed by the tags; the times are shown as chips, and the ingredients stay visible in a left column while you scroll through the numbered steps. On narrow screens everything stacks in a single column. The content width is capped at 1200 px.
+
+`recipe_layout` changes this arrangement. In the visual editor, open *Opening recipes* → *Recipe content and layout*: the arrows move a detail up and down, from one zone to the next, and a button restores the default layout.
+
+```yaml
+recipe_layout:
+  beside_image: [rating, description, times]
+  left: [instructions]
+  right: [ingredients, nutrition]
+  image_position: right
+  image_size: large
+  collapsed: [notes]
+  max_width: 1000
+```
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `below_image` | `rating`, `favorite` | Details below the image |
+| `beside_image` | `description` | Details next to the image |
+| `top` | `categories`, `tags`, `source`, `times` | Full width, above the columns |
+| `left` | `ingredients` | Left column |
+| `right` | `instructions` | Right column |
+| `bottom` | `notes`, `nutrition` | Full width, below the columns |
+| `image_size` | `medium` | `small`, `medium` or `large` |
+| `image_position` | `left` | `left`, `right` or `top` (centred) |
+| `collapsed` | - | Sections folded when the recipe opens: `ingredients`, `instructions`, `notes`, `nutrition` |
+| `max_width` | `1200` | Maximum content width in pixels, from 400 to 3000 |
+
+A detail you do not list keeps its default zone. On narrow screens, the zones are stacked in the order of this table. The ingredients stay visible while you scroll when they are alone in their column.
+
+To change the content width of every card at once, define the `--mealie-dialog-content-max-width` variable in your theme:
 
 ```yaml
 my-theme:

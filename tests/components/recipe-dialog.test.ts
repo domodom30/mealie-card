@@ -78,20 +78,61 @@ describe('nutrition and notes', () => {
   });
 });
 
-describe('header', () => {
+function zoneClasses(dialog: MealieRecipeDialog, zone: string): string[] {
+  return [...(find(dialog, `.zone-${zone}`)?.querySelectorAll('mealie-star-rating, .recipe-description, .recipe-tag, .recipe-time-chips, .recipe-section') ?? [])].map(
+    (element) => element.className || element.localName
+  );
+}
+
+describe('default layout', () => {
   it('shows the rating below the image and only the description next to them', async () => {
     const dialog = await openDialog({ url: 'https://mealie.test', show_image: true, show_rating: true, show_description: true, show_tags: true });
-    const [media, description, ...others] = find(dialog, '.recipe-hero')?.children ?? [];
-    expect([...media.children].map((element) => element.className)).toEqual([expect.stringContaining('detail-image'), 'recipe-meta']);
-    expect(media.querySelector('.recipe-meta mealie-star-rating')).not.toBeNull();
-    expect(description.className).toBe('recipe-description');
-    expect(others).toHaveLength(0);
-    expect(find(dialog, '.recipe-detail > .recipe-tags')).not.toBeNull();
+    expect(find(dialog, '.recipe-hero-media > .detail-image')).not.toBeNull();
+    expect(zoneClasses(dialog, 'below_image')).toEqual(['mealie-star-rating']);
+    expect(zoneClasses(dialog, 'beside_image')).toEqual(['recipe-description']);
+    expect(zoneClasses(dialog, 'top')).toEqual(['recipe-tag tag', 'recipe-time-chips']);
   });
 
   it('adds no empty block when there is nothing to show', async () => {
     const dialog = await openDialog();
-    expect(find(dialog, '.recipe-hero')?.childElementCount).toBe(0);
+    expect(find(dialog, '.recipe-hero')).toBeNull();
+  });
+});
+
+describe('recipe_layout', () => {
+  it('places the elements in the chosen zones and order', async () => {
+    const dialog = await openDialog({ show_description: true, recipe_layout: { left: ['instructions'], right: ['nutrition', 'ingredients'], bottom: ['times', 'notes'] } });
+    expect(zoneClasses(dialog, 'left')).toEqual(['recipe-section recipe-instructions-section']);
+    expect(zoneClasses(dialog, 'right')).toEqual(['recipe-section recipe-nutrition-section', 'recipe-section recipe-ingredients-section']);
+    expect(zoneClasses(dialog, 'bottom')).toEqual(['recipe-time-chips', 'recipe-section recipe-notes-section']);
+    expect(find(dialog, '.zone-top')).toBeNull();
+  });
+
+  it('uses the full width when a single column has content', async () => {
+    const dialog = await openDialog({ recipe_layout: { left: ['ingredients', 'instructions'] } });
+    expect(find(dialog, '.two-columns')).toBeNull();
+    expect(zoneClasses(dialog, 'left')).toHaveLength(2);
+  });
+
+  it('folds the chosen sections and opens them on demand', async () => {
+    const dialog = await openDialog({ recipe_layout: { collapsed: ['ingredients'] } });
+    const toggle = find(dialog, '.recipe-ingredients-section .recipe-section-toggle');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(find(dialog, '.recipe-ingredients-section .recipe-section-content')).toBeNull();
+    expect(find(dialog, '.recipe-instructions-section .recipe-section-toggle')).toBeNull();
+
+    toggle?.click();
+    await dialog.updateComplete;
+    expect(find(dialog, '.recipe-section-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(find(dialog, '.recipe-ingredients-section .recipe-section-content')).not.toBeNull();
+  });
+
+  it('applies the image position, its size and the content width', async () => {
+    const dialog = await openDialog({ url: 'https://mealie.test', show_image: true, recipe_layout: { image_position: 'right', image_size: 'large', max_width: 900 } });
+    expect(find(dialog, '.recipe-hero')?.classList.contains('image-right')).toBe(true);
+    const style = find(dialog, '.recipe-detail')?.style;
+    expect(style?.getPropertyValue('--mealie-dialog-content-max-width')).toBe('900px');
+    expect(style?.getPropertyValue('--recipe-media-max-width')).toBe('60%');
   });
 });
 
@@ -106,8 +147,7 @@ describe('recipe_details', () => {
   it('shows details that the card hides', async () => {
     const dialog = await openDialog({ show_description: false, recipe_details: { show_description: true, show_tags: true, show_categories: true } });
     expect(textOf(dialog, '.recipe-description')).toBe('Crusty bread');
-    expect(textOf(dialog, '.recipe-tags')).toContain('Bakery');
-    expect(textOf(dialog, '.recipe-tags')).toContain('Easy');
+    expect(textOf(dialog, '.zone-top .recipe-inline')).toBe('Bakery Easy');
   });
 
   it('hides the details that are turned off', async () => {
@@ -122,6 +162,6 @@ describe('recipe_details', () => {
 
   it('shows the yield of a recipe without a number of servings', async () => {
     const dialog = await openDialog({}, { ...RECIPE, recipe_servings: 0, recipe_yield_quantity: 12, recipe_yield: 'cookies' });
-    expect(textOf(dialog, '.recipe-meta')).toContain('12 cookies');
+    expect(textOf(dialog, '.recipe-ingredients-section .recipe-yield')).toContain('12 cookies');
   });
 });

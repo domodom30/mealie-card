@@ -553,11 +553,35 @@ export const cardStyles = css`
     min-width: 0;
   }
 
-  .recipe-hero .recipe-description {
-    margin: 0;
+  .recipe-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ha-space-4, 16px);
     min-width: 0;
+  }
+
+  .recipe-hero-media .recipe-zone {
+    width: 100%;
+    gap: var(--ha-space-2, 8px);
+  }
+
+  .recipe-zone .recipe-description {
+    margin: 0;
     text-align: start;
     white-space: pre-line;
+  }
+
+  .recipe-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ha-space-2, 8px);
+  }
+
+  .recipe-inline .recipe-tags {
+    padding: 0;
   }
 
   .recipe-time-chips {
@@ -603,6 +627,10 @@ export const cardStyles = css`
     gap: var(--ha-space-6, 24px);
   }
 
+  .recipe-column {
+    min-width: 0;
+  }
+
   .recipe-section {
     display: flex;
     flex-direction: column;
@@ -633,6 +661,33 @@ export const cardStyles = css`
   .recipe-section-title ha-icon {
     --mdc-icon-size: 20px;
     color: var(--primary-color);
+  }
+
+  .recipe-section-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--ha-space-2, 8px);
+    padding: 0;
+    border: none;
+    border-radius: var(--ha-border-radius-sm, 4px);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .recipe-section-toggle:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  .recipe-section-title .recipe-section-chevron {
+    color: var(--secondary-text-color);
+  }
+
+  .recipe-yield {
+    display: inline-flex;
+    gap: var(--ha-space-2, 8px);
   }
 
   .recipe-section-header .dialog-servings-control {
@@ -761,63 +816,70 @@ export const cardStyles = css`
   }
 
   @container recipe-detail (min-width: 720px) {
-    .recipe-hero {
+    .recipe-hero:has(.detail-image) {
       flex-direction: row;
       align-items: flex-start;
     }
 
-    .recipe-hero:not(:has(.detail-image)) {
+    .recipe-hero.image-right:has(.detail-image) {
+      flex-direction: row-reverse;
+    }
+
+    .recipe-hero.image-top:has(.detail-image) {
       flex-direction: column;
+      align-items: stretch;
     }
 
-    .recipe-hero-media {
+    .recipe-hero:not(.image-top):has(.detail-image) .recipe-hero-media {
       flex-shrink: 0;
-      max-width: 45%;
+      max-width: var(--recipe-media-max-width, 45%);
     }
 
-    .recipe-hero-media:has(.image-loading, .image-error) {
-      width: 45%;
+    .recipe-hero:not(.image-top) .recipe-hero-media:has(.image-loading, .image-error) {
+      width: var(--recipe-media-max-width, 45%);
     }
 
-    .recipe-hero .recipe-description {
+    .recipe-hero .zone-beside_image {
       flex: 1;
     }
 
-    .recipe-detail > .recipe-tags {
-      justify-content: flex-start;
-      padding: 0;
-    }
-
-    .recipe-detail > .recipe-source-link {
-      align-self: flex-start;
-    }
-
-    .recipe-time-chips {
+    .recipe-zone:not(.zone-below_image) :is(.recipe-inline, .recipe-time-chips) {
       justify-content: flex-start;
     }
   }
 
   @container recipe-detail (min-width: 870px) {
     .recipe-detail-columns.two-columns {
-      display: grid;
-      grid-template-columns: minmax(260px, 1fr) 2fr;
-      align-items: start;
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
       gap: var(--ha-space-8, 32px);
     }
 
-    .two-columns .recipe-ingredients-section {
+    .two-columns .recipe-column {
+      flex: 1 1 0;
+    }
+
+    .two-columns .main-column {
+      flex-grow: 2;
+    }
+
+    .two-columns .sticky-column {
       position: sticky;
       top: 0;
+    }
+
+    .two-columns .sticky-column .recipe-section {
       max-height: calc(100dvh - 180px);
     }
 
-    .two-columns .recipe-ingredients-section .recipe-section-content {
+    .two-columns .sticky-column .recipe-section-content {
       min-height: 0;
       overflow-y: auto;
       scrollbar-width: none;
     }
 
-    .two-columns .recipe-ingredients-section .recipe-section-content::-webkit-scrollbar {
+    .two-columns .sticky-column .recipe-section-content::-webkit-scrollbar {
       display: none;
     }
   }
