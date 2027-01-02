@@ -399,20 +399,27 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
     `;
   }
 
+  private _renderHeroMeta(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult | typeof nothing {
+    const parts = [
+      this._renderInteractiveRating(recipe, details.show_rating, this.configEntryId),
+      this.renderFavoriteButton(recipe, this.config.show_favorite ?? false, this.configEntryId),
+      this._baseServings > 0 ? nothing : this.renderServings(recipe, details.show_servings),
+    ];
+    return parts.some((part) => part !== nothing) ? html`<div class="recipe-meta">${parts}</div>` : nothing;
+  }
+
+  private _renderHeroMedia(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult | typeof nothing {
+    const image = this.renderRecipeImage(recipe, details.show_image, DIALOG_IMAGE_APPEARANCE);
+    const meta = this._renderHeroMeta(recipe, details);
+    return image === nothing && meta === nothing ? nothing : html`<div class="recipe-hero-media">${image} ${meta}</div>`;
+  }
+
   private _renderHero(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult {
     return html`
       <header class="recipe-hero">
-        ${this.renderRecipeImage(recipe, details.show_image, DIALOG_IMAGE_APPEARANCE)}
-        <div class="recipe-hero-info">
-          <div class="recipe-meta">
-            ${this._renderInteractiveRating(recipe, details.show_rating, this.configEntryId)}
-            ${this.renderFavoriteButton(recipe, this.config.show_favorite ?? false, this.configEntryId)}
-            ${this._baseServings > 0 ? nothing : this.renderServings(recipe, details.show_servings)}
-          </div>
-          ${this.renderRecipeDescription(recipe.description ?? '', details.show_description)}
-          ${this.renderRecipeTags(recipe, details)} ${this._renderSourceLink(recipe)}
-        </div>
+        ${this._renderHeroMedia(recipe, details)} ${this.renderRecipeDescription(recipe.description ?? '', details.show_description)}
       </header>
+      ${this.renderRecipeTags(recipe, details)} ${this._renderSourceLink(recipe)}
     `;
   }
 

@@ -78,6 +78,23 @@ describe('nutrition and notes', () => {
   });
 });
 
+describe('header', () => {
+  it('shows the rating below the image and only the description next to them', async () => {
+    const dialog = await openDialog({ url: 'https://mealie.test', show_image: true, show_rating: true, show_description: true, show_tags: true });
+    const [media, description, ...others] = find(dialog, '.recipe-hero')?.children ?? [];
+    expect([...media.children].map((element) => element.className)).toEqual([expect.stringContaining('detail-image'), 'recipe-meta']);
+    expect(media.querySelector('.recipe-meta mealie-star-rating')).not.toBeNull();
+    expect(description.className).toBe('recipe-description');
+    expect(others).toHaveLength(0);
+    expect(find(dialog, '.recipe-detail > .recipe-tags')).not.toBeNull();
+  });
+
+  it('adds no empty block when there is nothing to show', async () => {
+    const dialog = await openDialog();
+    expect(find(dialog, '.recipe-hero')?.childElementCount).toBe(0);
+  });
+});
+
 describe('recipe_details', () => {
   it('follows the card options by default', async () => {
     const dialog = await openDialog({ show_description: true });

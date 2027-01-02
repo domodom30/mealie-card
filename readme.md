@@ -397,7 +397,7 @@ Nutrition facts and notes need Home Assistant 2026.10 or later, and only appear 
 
 #### Recipe dialog layout
 
-The recipe dialog opens full screen. On wide screens the image sits next to the description, rating and tags, the times are shown as chips, and the ingredients stay visible in a left column while you scroll through the numbered steps. On narrow screens everything stacks in a single column. The content width is capped at 1200 px; to change it, define the `--mealie-dialog-content-max-width` variable in your theme:
+The recipe dialog opens full screen. On wide screens the image, with the rating below it, sits next to the description, followed by the tags; the times are shown as chips, and the ingredients stay visible in a left column while you scroll through the numbered steps. On narrow screens everything stacks in a single column. The content width is capped at 1200 px; to change it, define the `--mealie-dialog-content-max-width` variable in your theme:
 
 ```yaml
 my-theme:

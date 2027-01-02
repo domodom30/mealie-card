@@ -15,6 +15,8 @@
 - **Recipe grid** — The grid now goes through 3 and 4 columns instead of jumping from 2 to 5, so that recipes stay readable on medium widths.
 - **New recipe cards are paginated** — Recipe cards added from the card picker show 24 recipes per page. Existing cards are unchanged.
 - **Recipe yield** — The recipe dialog always shows the yield of a recipe without a number of servings, unless `show_servings` is turned off in `recipe_details`.
+- **Ingredients column** — The ingredients of the recipe dialog still scroll on their own on wide screens, without showing a scrollbar.
+- **Recipe dialog header** — The rating is now below the image, and only the description is next to it. Tags and the source link are shown below.
 - **No external request in the editor** — The support link uses a local icon and a translated label instead of a remote image.
 
 ### 🐛 Bug Fixes

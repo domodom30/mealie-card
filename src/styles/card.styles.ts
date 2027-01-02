@@ -545,23 +545,19 @@ export const cardStyles = css`
     margin: 0 auto;
   }
 
-  .recipe-hero-info {
+  .recipe-hero-media {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--ha-space-3, 12px);
+    gap: var(--ha-space-2, 8px);
     min-width: 0;
   }
 
-  .recipe-hero-info .recipe-description {
-    align-self: stretch;
+  .recipe-hero .recipe-description {
     margin: 0;
+    min-width: 0;
     text-align: start;
     white-space: pre-line;
-  }
-
-  .recipe-hero-info .recipe-meta:empty {
-    display: none;
   }
 
   .recipe-time-chips {
@@ -770,26 +766,30 @@ export const cardStyles = css`
       align-items: flex-start;
     }
 
-    .recipe-hero .detail-image {
+    .recipe-hero:not(:has(.detail-image)) {
+      flex-direction: column;
+    }
+
+    .recipe-hero-media {
       flex-shrink: 0;
       max-width: 45%;
-      margin: 0;
     }
 
-    .recipe-hero-info {
+    .recipe-hero-media:has(.image-loading, .image-error) {
+      width: 45%;
+    }
+
+    .recipe-hero .recipe-description {
       flex: 1;
-      align-items: flex-start;
     }
 
-    .recipe-hero-info .recipe-meta,
-    .recipe-hero-info .recipe-source-link {
-      justify-content: flex-start;
-      align-self: flex-start;
-    }
-
-    .recipe-hero-info .recipe-tags {
+    .recipe-detail > .recipe-tags {
       justify-content: flex-start;
       padding: 0;
+    }
+
+    .recipe-detail > .recipe-source-link {
+      align-self: flex-start;
     }
 
     .recipe-time-chips {
@@ -803,7 +803,6 @@ export const cardStyles = css`
       grid-template-columns: minmax(260px, 1fr) 2fr;
       align-items: start;
       gap: var(--ha-space-8, 32px);
-      scrollbar-width: none;
     }
 
     .two-columns .recipe-ingredients-section {
@@ -815,6 +814,11 @@ export const cardStyles = css`
     .two-columns .recipe-ingredients-section .recipe-section-content {
       min-height: 0;
       overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .two-columns .recipe-ingredients-section .recipe-section-content::-webkit-scrollbar {
+      display: none;
     }
   }
 
