@@ -8,6 +8,7 @@ import { defineOnce } from '../utils/define-once.js';
 import { fireEvent } from '../utils/fire-event.js';
 import { formatIngredientText } from '../utils/format.js';
 import { renderCheckableIngredient, renderIngredientSectionTitle } from '../utils/ingredient-render.js';
+import { renderNotes } from '../utils/recipe-notes.js';
 import { LocalizableMixin } from '../utils/localize-mixin.js';
 import { formatCountdown, stepTimerSuggestions, type StepDuration } from '../utils/step-timers.js';
 import { ScreenWakeLock } from '../utils/wake-lock.js';
@@ -287,7 +288,7 @@ export class MealieCookMode extends LocalizableMixin(LitElement) {
       <div class="cook-mode" tabindex="0" @pointerdown=${this._onPointerDown} @pointerup=${this._onPointerUp} @pointercancel=${this._onPointerCancel}>
         ${this._renderProgress(index, steps.length)} ${step.title ? html`<h3 class="cook-step-title">${step.title}</h3>` : nothing}
         <p class="cook-step-text">${step.text ?? ''}</p>
-        ${this._renderStepIngredients(step)} ${this._renderTimerControls(step)}
+        ${renderNotes(step.recipe_notes)} ${this._renderStepIngredients(step)} ${this._renderTimerControls(step)}
         <mealie-cook-timers .hass=${this.hass} .store=${this.timerStore}></mealie-cook-timers>
         ${this._renderAllIngredients()} ${this._renderNavigation(index, steps.length)}
       </div>

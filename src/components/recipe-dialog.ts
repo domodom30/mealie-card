@@ -5,11 +5,14 @@ import { getRecipe, type MealieShoppingList } from '../utils/mealie-api.js';
 import { ShoppingListsController } from '../utils/shopping-lists-controller.js';
 import { formatIngredientText } from '../utils/format.js';
 import { FAVORITE_TOGGLED, RECIPE_RATED, SHOPPING_LIST_UPDATED, subscribeMealieEvent, Unsubscribe } from '../utils/events.js';
-import type { MealieRecipe, MealieRecipeCardConfig, RecipeIngredient, RecipeInstruction, RecipeLike, ValueChangedEvent } from '../types';
+import type { MealieRecipe, MealieRecipeCardConfig, RecipeDetailOptions, RecipeIngredient, RecipeInstruction, RecipeLike, ValueChangedEvent } from '../types';
 import type { CookTimerStore } from '../utils/cook-timers.js';
 import type { HASSDomEvent } from '../utils/fire-event.js';
 import { renderCheckableIngredient, renderIngredientSectionTitle } from '../utils/ingredient-render.js';
 import { addIngredient } from '../utils/shopping-ingredients.js';
+import { nutritionRows } from '../utils/nutrition.js';
+import { resolveRecipeDetails } from '../utils/recipe-details.js';
+import { generalNotes, renderNotes } from '../utils/recipe-notes.js';
 import { MealieBaseDialog } from './base-dialog.js';
 import './shopping-list-dialog';
 import './cook-mode';
@@ -36,6 +39,10 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
   private _baseServings = 0;
   private _loadToken = 0;
   private _unsubscribers: Unsubscribe[] = [];
+
+  private get _details(): RecipeDetailOptions {
+    return resolveRecipeDetails(this.config);
+  }
 
   private get _slug(): string | undefined {
     return this._detail?.slug ?? this.recipe?.slug;
@@ -361,13 +368,14 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
     return this._cooking ? this._renderCookMode() : this._renderDetail();
   }
 
-  private _renderInstruction({ title, text }: RecipeInstruction, index: number): TemplateResult {
+  private _renderInstruction({ title, text, recipe_notes }: RecipeInstruction, index: number, showNotes: boolean): TemplateResult {
     return html`
       <li class="recipe-step">
         <span class="recipe-step-number" aria-hidden="true">${index + 1}</span>
         <div class="recipe-step-body">
           ${title ? html`<strong class="recipe-step-title">${title}</strong>` : nothing}
           <p class="recipe-step-text">${text ?? ''}</p>
+          ${showNotes ? renderNotes(recipe_notes) : nothing}
         </div>
       </li>
     `;
@@ -391,57 +399,88 @@ export class MealieRecipeDialog extends RecipeRenderMixin(MealieBaseDialog) {
     `;
   }
 
-  private _renderHero(recipe: MealieRecipe): TemplateResult {
+  private _renderHero(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult {
     return html`
       <header class="recipe-hero">
-        ${this.renderRecipeImage(recipe, !!this.config?.show_image, DIALOG_IMAGE_APPEARANCE)}
+        ${this.renderRecipeImage(recipe, details.show_image, DIALOG_IMAGE_APPEARANCE)}
         <div class="recipe-hero-info">
           <div class="recipe-meta">
-            ${this._renderInteractiveRating(recipe, !!this.config?.show_rating, this.configEntryId)}
+            ${this._renderInteractiveRating(recipe, details.show_rating, this.configEntryId)}
             ${this.renderFavoriteButton(recipe, this.config.show_favorite ?? false, this.configEntryId)}
-            ${this._baseServings > 0 ? nothing : this.renderServings(recipe, !!this.config.show_servings)}
+            ${this._baseServings > 0 ? nothing : this.renderServings(recipe, details.show_servings)}
           </div>
-          ${this.renderRecipeDescription(recipe.description ?? '', !!this.config.show_description)}
-          ${this.renderRecipeTags(recipe, this.config)} ${this._renderSourceLink(recipe)}
+          ${this.renderRecipeDescription(recipe.description ?? '', details.show_description)}
+          ${this.renderRecipeTags(recipe, details)} ${this._renderSourceLink(recipe)}
         </div>
       </header>
     `;
   }
 
-  private _renderIngredientsSection(recipe: MealieRecipe): TemplateResult | typeof nothing {
-    if (!recipe.ingredients?.length) return nothing;
+  private _renderIngredientsSection(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult | typeof nothing {
+    if (!details.show_ingredients || !recipe.ingredients?.length) return nothing;
     return this.renderDetailsSection(
       'mdi:food-apple',
       this.localize('dialog.ingredients'),
       this._renderIngredients(recipe),
-      this._renderServingsControl(),
+      details.show_servings ? this._renderServingsControl() : nothing,
       'recipe-ingredients-section'
     );
   }
 
-  private _renderInstructionsSection(recipe: MealieRecipe): TemplateResult | typeof nothing {
-    if (!recipe.instructions?.length) return nothing;
+  private _renderInstructionsSection(recipe: MealieRecipe, details: RecipeDetailOptions): TemplateResult | typeof nothing {
+    if (!details.show_instructions || !recipe.instructions?.length) return nothing;
     return this.renderDetailsSection(
       'mdi:chef-hat',
       this.localize('dialog.instructions'),
       html`<ol class="recipe-steps">
-        ${recipe.instructions.map((instruction, index) => this._renderInstruction(instruction, index))}
+        ${recipe.instructions.map((instruction, index) => this._renderInstruction(instruction, index, details.show_notes))}
       </ol>`,
       nothing,
       'recipe-instructions-section'
     );
   }
 
+  private _renderNotesSection(recipe: MealieRecipe): TemplateResult | typeof nothing {
+    const notes = generalNotes(recipe);
+    if (!notes.length) return nothing;
+    return this.renderDetailsSection(
+      'mdi:note-text-outline',
+      this.localize('dialog.notes'),
+      html`<div class="recipe-notes">${renderNotes(notes)}</div>`
+    );
+  }
+
+  private _renderNutritionSection(recipe: MealieRecipe): TemplateResult | typeof nothing {
+    const rows = nutritionRows(recipe.nutrition, this._lang);
+    if (!rows.length) return nothing;
+    return this.renderDetailsSection(
+      'mdi:nutrition',
+      this.localize('dialog.nutrition'),
+      html`<dl class="recipe-nutrition">
+        ${rows.map(
+          ({ labelKey, value }) => html`
+            <div class="recipe-nutrient">
+              <dt>${this.localize(labelKey)}</dt>
+              <dd>${value}</dd>
+            </div>
+          `
+        )}
+      </dl>`
+    );
+  }
+
   private _renderDetail(): TemplateResult {
     const recipe = this._detail!;
-    const hasBothColumns = !!recipe.ingredients?.length && !!recipe.instructions?.length;
+    const details = this._details;
+    const hasBothColumns = details.show_ingredients && details.show_instructions && !!recipe.ingredients?.length && !!recipe.instructions?.length;
 
     return html`
       <div class="dialog-body recipe-detail">
-        ${this._renderHero(recipe)} ${this._renderTimeChips(recipe)}
+        ${this._renderHero(recipe, details)} ${details.show_times ? this._renderTimeChips(recipe) : nothing}
         <div class="recipe-detail-columns ${hasBothColumns ? 'two-columns' : ''}">
-          ${this._renderIngredientsSection(recipe)} ${this._renderInstructionsSection(recipe)}
+          ${this._renderIngredientsSection(recipe, details)} ${this._renderInstructionsSection(recipe, details)}
         </div>
+        ${details.show_notes ? this._renderNotesSection(recipe) : nothing} ${details.show_nutrition ? this._renderNutritionSection(recipe) : nothing}
       </div>
     `;
   }

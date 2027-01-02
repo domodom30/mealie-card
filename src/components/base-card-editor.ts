@@ -1,15 +1,30 @@
 import { html, nothing, TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
-import type { BaseMealieCardConfig, CardActionId, DisplayOptions, HomeAssistant, PressAction, RecipeViewMode, TimerDoneAction, ValueChangedEvent } from '../types';
+import type { BaseMealieCardConfig, CardActionId, DisplayOptions, HomeAssistant, PressAction, RecipeDetailOptions, RecipeViewMode, TimerDoneAction, ValueChangedEvent } from '../types';
 import { renderBool, renderSelect, renderText } from '../utils/editor-renders';
 import { cardActionLabelKey, cardActionMenuOption, isCardActionSupported } from '../utils/card-actions.js';
 import { getMealieRecipes } from '../utils/mealie-api.js';
 import { isDirectImageRef } from '../utils/image-proxy.js';
 import { imageBaseUrls, isHttpUrl, isImageSource } from '../utils/mealie-url.js';
 import { DEFAULT_MEALIE_GROUP_SLUG } from '../config.card.js';
+import { resolveRecipeDetails } from '../utils/recipe-details.js';
 import { MealieCardEditorCore } from './card-editor-core';
 
 type PressActionKey = 'recipe_tap_action' | 'recipe_double_tap_action' | 'recipe_hold_action';
+
+const RECIPE_DETAIL_LABELS: readonly { key: keyof RecipeDetailOptions; labelKey: string }[] = [
+  { key: 'show_image', labelKey: 'editor.show_image' },
+  { key: 'show_rating', labelKey: 'editor.show_rating' },
+  { key: 'show_description', labelKey: 'editor.show_description' },
+  { key: 'show_categories', labelKey: 'editor.show_categories' },
+  { key: 'show_tags', labelKey: 'editor.show_tags' },
+  { key: 'show_times', labelKey: 'dialog.times' },
+  { key: 'show_servings', labelKey: 'editor.show_servings' },
+  { key: 'show_ingredients', labelKey: 'dialog.ingredients' },
+  { key: 'show_instructions', labelKey: 'dialog.instructions' },
+  { key: 'show_notes', labelKey: 'dialog.notes' },
+  { key: 'show_nutrition', labelKey: 'dialog.nutrition' },
+];
 
 export type PressActionDefaults = Record<PressActionKey, PressAction>;
 
@@ -169,6 +184,25 @@ export abstract class BaseMealieCardEditor<T extends BaseMealieCardConfig & Disp
     `;
   }
 
+  private _setRecipeDetail(key: keyof RecipeDetailOptions, shown: boolean): void {
+    this._commitConfig({ ...this.config, recipe_details: { ...this.config.recipe_details, [key]: shown } });
+  }
+
+  private _renderRecipeDetailsPanel(): TemplateResult {
+    const details = resolveRecipeDetails(this.config);
+    return html`
+      <ha-expansion-panel outlined class="nested-panel" .header=${this.localize('editor.settings_recipe_details')}>
+        <ha-icon slot="leading-icon" icon="mdi:text-box-check-outline"></ha-icon>
+        <div class="settings-fields recipe-details-fields">
+          ${RECIPE_DETAIL_LABELS.map(({ key, labelKey }) => {
+            const unavailable = key === 'show_image' && !this._showImageAllowed;
+            return renderBool(details[key] && !unavailable, this.localize(labelKey), (shown) => this._setRecipeDetail(key, shown), unavailable);
+          })}
+        </div>
+      </ha-expansion-panel>
+    `;
+  }
+
   protected renderRecipeViewOptions(): TemplateResult {
     const mode = this.config.recipe_view ?? 'dialog';
     return html`
@@ -193,7 +227,7 @@ export abstract class BaseMealieCardEditor<T extends BaseMealieCardConfig & Disp
             @value-changed=${(e: ValueChangedEvent<RecipeViewMode>) => this._setValue('recipe_view', e.detail.value)}
           ></ha-selector>
           ${mode === 'dialog'
-            ? nothing
+            ? this._renderRecipeDetailsPanel()
             : html`
                 ${isHttpUrl(this.config.url) ? nothing : html`<ha-alert alert-type="info">${this.localize('info.no_url')}</ha-alert>`}
                 ${renderText(this.hass, this.config.mealie_group_slug ?? DEFAULT_MEALIE_GROUP_SLUG, this.localize('editor.mealie_group_slug'), (v) =>

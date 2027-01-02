@@ -69,6 +69,20 @@ export interface DisplayOptions {
   show_tags?: boolean;
 }
 
+export interface RecipeDetailOptions {
+  show_image: boolean;
+  show_rating: boolean;
+  show_description: boolean;
+  show_categories: boolean;
+  show_tags: boolean;
+  show_servings: boolean;
+  show_times: boolean;
+  show_ingredients: boolean;
+  show_instructions: boolean;
+  show_notes: boolean;
+  show_nutrition: boolean;
+}
+
 export type RecipeViewMode = 'dialog' | 'webview' | 'browser';
 
 export type CardActionId = 'view_recipe' | 'add_to_mealplan' | 'add_to_shopping_list' | 'edit_mealplan' | 'delete_mealplan';
@@ -94,6 +108,7 @@ export interface BaseMealieCardConfig extends LovelaceCardConfig, RecipeMenuOpti
   url?: string;
   image_url?: string;
   recipe_view?: RecipeViewMode;
+  recipe_details?: Partial<RecipeDetailOptions>;
   mealie_group_slug?: string;
   language?: string;
   recipe_tap_action?: PressAction;
@@ -230,6 +245,27 @@ export interface RecipeInstruction {
   instruction_id?: string;
   ingredient_references?: string[];
   duration_seconds?: number | null;
+  recipe_notes?: RecipeNote[] | null;
+}
+
+export interface RecipeNote {
+  title?: string | null;
+  text?: string | null;
+  reference_id?: string | null;
+}
+
+export interface RecipeNutrition {
+  calories?: string | null;
+  fat_content?: string | null;
+  saturated_fat_content?: string | null;
+  unsaturated_fat_content?: string | null;
+  trans_fat_content?: string | null;
+  carbohydrate_content?: string | null;
+  sugar_content?: string | null;
+  fiber_content?: string | null;
+  protein_content?: string | null;
+  sodium_content?: string | null;
+  cholesterol_content?: string | null;
 }
 
 interface BaseRecipeData {
@@ -265,6 +301,8 @@ export interface MealiePlanRecipe {
 export interface MealieRecipe extends BaseRecipeData {
   ingredients?: RecipeIngredient[];
   instructions?: RecipeInstruction[];
+  notes?: RecipeNote[] | null;
+  nutrition?: RecipeNutrition | null;
 }
 
 export type RecipeLike = Partial<Omit<BaseRecipeData, 'description'>> & {

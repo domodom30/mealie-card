@@ -1,3 +1,41 @@
+## [4.7.0] - Unreleased
+
+### ✨ New Features
+
+- **Recipe dialog content** — New `recipe_details` option on both cards to choose what the recipe dialog shows, independently of the card: keep compact cards and open a complete recipe. It can be set in the *Opening recipes* panel of the visual editor (#126).
+- **Nutrition facts** — The recipe dialog shows the nutrition facts stored in Mealie. Requires Home Assistant 2026.10 or later.
+- **Recipe notes** — The recipe dialog shows the notes of a recipe. A note linked to a step is displayed with this step, including in cooking mode. Requires Home Assistant 2026.10 or later.
+- **Shopping lists without an extra component** — Recipes and meal plans can be added to a shopping list with the Mealie integration bundled with Home Assistant. Only the selected ingredients are added, and retrying after a failure no longer adds items twice.
+- **Live shopping list** — The shopping list card follows the changes reported by the integration, including renamed items. Since Home Assistant 2026.6, it is also suggested when you pick a Mealie list in the card picker.
+- **Accessible ratings** — Recipes can be rated with the keyboard (arrow keys, then Enter), and ratings are described to screen readers.
+- **Retry button** — A card that failed to load offers a *Retry* button, and reloads when it becomes visible again.
+
+### 🔄 Changed
+
+- **Recipe grid** — The grid now goes through 3 and 4 columns instead of jumping from 2 to 5, so that recipes stay readable on medium widths.
+- **New recipe cards are paginated** — Recipe cards added from the card picker show 24 recipes per page. Existing cards are unchanged.
+- **Recipe yield** — The recipe dialog always shows the yield of a recipe without a number of servings, unless `show_servings` is turned off in `recipe_details`.
+- **No external request in the editor** — The support link uses a local icon and a translated label instead of a remote image.
+
+### 🐛 Bug Fixes
+
+- **Cooking timers** — Timers keep running and ring on time while you browse other Home Assistant pages, and are shown again when you come back to the card.
+- **Durations** — Compact forms (*1h30*), mixed numbers, fractions and seconds are read correctly in recipe times and step timers. The step duration set in Mealie is suggested as a timer.
+- **Quantities** — Plurals, fractions and small quantities follow the Mealie rules.
+- **Recipe updates** — New recipes are detected whatever the Home Assistant language, and recipes marked as favorite from another card appear in favorites-only cards.
+- **Recipe images** — A failed image no longer hides the image of the next recipe.
+- **Missing favorites support** — A favorites-only card tells when the integration does not provide favorites.
+- **Days shown** — The meal plan editor reports an invalid day range instead of silently showing today.
+- **Search field** — The search bar is displayed even when Home Assistant loads its component after the card.
+
+### ⚙️ New Config Options
+
+| Option | Card | Default | Description |
+| -------- | ------ | --------- | ------------- |
+| `recipe_details` | Both | - | Details shown in the recipe dialog; see the README for the available keys |
+
+---
+
 ## [4.6.1] - 2027-01-01
 
 ### 🐛 Bug Fixes

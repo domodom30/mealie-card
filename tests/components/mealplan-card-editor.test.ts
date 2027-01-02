@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MealieMealplanCardEditor } from '../../src/components/mealplan-card-editor.js';
 import type { MealieMealplanCardConfig } from '../../src/types.js';
 import { createFakeHass } from '../helpers/hass.js';
@@ -36,5 +36,32 @@ describe('support link', () => {
     expect(link?.textContent?.trim()).toBe('Soutenir le projet');
     expect(link?.rel).toContain('noopener');
     expect(editor.shadowRoot?.querySelector('img')).toBeNull();
+  });
+});
+
+describe('recipe details', () => {
+  function toggles(editor: MealieMealplanCardEditor): Map<string | undefined, HTMLInputElement> {
+    const rows = [...(editor.shadowRoot?.querySelectorAll('.recipe-details-fields .switch-row') ?? [])];
+    return new Map(rows.map((row) => [row.querySelector('.switch-label')?.textContent ?? undefined, row.querySelector('ha-switch') as HTMLInputElement]));
+  }
+
+  it('shows the effective value and only saves what is changed', async () => {
+    const editor = await mountEditor({ show_description: true });
+    const changed = vi.fn<(config: MealieMealplanCardConfig) => void>();
+    editor.addEventListener('config-changed', (event) => changed((event as CustomEvent<{ config: MealieMealplanCardConfig }>).detail.config));
+    const fields = toggles(editor);
+    expect(fields.get('Description')?.checked).toBe(true);
+    expect(fields.get('Ingrédients')?.checked).toBe(true);
+    expect(fields.get('Afficher les tags')?.checked).toBe(false);
+
+    const tags = fields.get('Afficher les tags');
+    if (tags) tags.checked = true;
+    tags?.dispatchEvent(new Event('change'));
+    expect(changed.mock.lastCall?.[0]).toMatchObject({ show_description: true, recipe_details: { show_tags: true } });
+    expect(Object.keys(changed.mock.lastCall?.[0].recipe_details ?? {})).toEqual(['show_tags']);
+  });
+
+  it('is only offered when recipes open inside the card', async () => {
+    expect(toggles(await mountEditor({ recipe_view: 'browser' })).size).toBe(0);
   });
 });

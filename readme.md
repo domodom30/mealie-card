@@ -54,7 +54,7 @@ Displays a Mealie shopping list to check off, add to and clean up.
 - ⭐ **Ratings** - Star ratings, editable directly from the cards and the recipe dialog when the integration allows it (see [optional actions](#optional-actions)). With a keyboard, move between the stars with the arrow keys and press Enter to rate
 - 🍽️ **Servings** - Display recipe servings and yield quantity
 - ⏱️ **Preparation Time** - Display prep, cooking, and total time
-- 🖱️ **Recipe Dialog** - Click a recipe to open a detailed dialog (ingredients to check and add to a shopping list, instructions, link to the original source)
+- 🖱️ **Recipe Dialog** - Click a recipe to open a detailed dialog (ingredients to check and add to a shopping list, instructions, notes, nutrition facts, link to the original source), with its own choice of [displayed details](#recipe-dialog-content)
 - ✅ **Shopping List Card** - Check off, add and remove the items of a Mealie shopping list, and clear the completed ones in one tap
 - 👩‍🍳 **Cooking Mode** - Follow a recipe one step at a time from the recipe dialog (chef hat button), with the ingredients used by each step scaled to the chosen servings, ingredients to check off, swipe navigation, timers detected in the step text or set by hand that keep running after the dialog is closed and ring when done, and a screen that stays awake
 - 🔗 **Open in Mealie** - Optionally open recipes in the Mealie web interface, either embedded in the card or in a new browser tab
@@ -173,6 +173,7 @@ recipes_columns: 2
 | `url` | string | No | - | URL of your Mealie instance, used to load recipe images and to open recipes in Mealie. Must be reachable from the device displaying the dashboard — see [Recipe images](#recipe-images) |
 | `image_url` | string | No | - | Where to load recipe images from, tried before `url`: another Mealie URL, or a local path served by Home Assistant such as `/local/mealie`. Images missing there fall back to `url` — see [Serving images through Home Assistant](#serving-images-through-home-assistant) |
 | `recipe_view` | string | No | `dialog` | Where the *view recipe* button opens the recipe: `dialog` (inside the card), `webview` (embedded Mealie page), `browser` (new tab). Falls back to `dialog` when `url` is not set |
+| `recipe_details` | map | No | - | Details shown in the recipe dialog, independently of the card — see [Recipe dialog content](#recipe-dialog-content) |
 | `mealie_group_slug` | string | No | `home` | Group segment of the Mealie recipe URL (`/g/{group}/r/{slug}`). Only matters for unauthenticated access |
 | `language` | string | No | HA language | Language of the card (e.g. `fr-CA`, `fr-BE`). Overrides the Home Assistant language, useful for regional variants HA doesn't offer |
 | `day_offset` | number \| string | No | `0` | Which days to display: a single offset (`0` = today, `1` = tomorrow, …) for one day, or an inclusive range such as `0-6` (today and the next 6 days) or `1-7` (tomorrow through 7 days ahead). Capped at 31 days |
@@ -255,6 +256,7 @@ show_total_time: true
 | `url` | string | No | - | URL of your Mealie instance, used to load recipe images and to open recipes in Mealie. Must be reachable from the device displaying the dashboard — see [Recipe images](#recipe-images) |
 | `image_url` | string | No | - | Where to load recipe images from, tried before `url`: another Mealie URL, or a local path served by Home Assistant such as `/local/mealie`. Images missing there fall back to `url` — see [Serving images through Home Assistant](#serving-images-through-home-assistant) |
 | `recipe_view` | string | No | `dialog` | Where the *view recipe* button opens the recipe: `dialog` (inside the card), `webview` (embedded Mealie page), `browser` (new tab). Falls back to `dialog` when `url` is not set |
+| `recipe_details` | map | No | - | Details shown in the recipe dialog, independently of the card — see [Recipe dialog content](#recipe-dialog-content) |
 | `mealie_group_slug` | string | No | `home` | Group segment of the Mealie recipe URL (`/g/{group}/r/{slug}`). Only matters for unauthenticated access |
 | `language` | string | No | HA language | Language of the card (e.g. `fr-CA`, `fr-BE`). Overrides the Home Assistant language, useful for regional variants HA doesn't offer |
 | `result_limit` | number | No | `9999` | Maximum number of recipes to display. The default shows all recipes; the visual editor accepts 1–100. Ignored when `page_size` is set |
@@ -370,6 +372,29 @@ my-theme:
   mealie-dialog-image-height: 200px
 ```
 
+#### Recipe dialog content
+
+By default, the recipe dialog shows the image, rating, description, categories and tags when they are enabled on the card, and every other detail the recipe contains. `recipe_details` changes this for the dialog only, for example to keep compact cards and a complete recipe. It is also available in the visual editor, under *Opening recipes*.
+
+```yaml
+type: custom:mealie-recipe-card
+config_entry_id: <your_entry_id>
+show_description: false
+recipe_details:
+  show_description: true
+  show_tags: true
+  show_nutrition: false
+```
+
+| Key | Default |
+|-----|---------|
+| `show_image`, `show_rating`, `show_description`, `show_categories`, `show_tags` | Same as the card |
+| `show_times`, `show_servings`, `show_ingredients`, `show_instructions`, `show_notes`, `show_nutrition` | `true` |
+
+`show_servings` covers the servings selector, and the yield of recipes without a number of servings. The selector is part of the ingredients section.
+
+Nutrition facts and notes need Home Assistant 2026.10 or later, and only appear when the recipe has some. Nutrition facts are shown as stored in Mealie, which does not say whether they apply to one serving or to the whole recipe, so they do not change with the chosen servings. A note linked to a step is displayed with this step, including in cooking mode.
+
 #### Recipe dialog layout
 
 The recipe dialog opens full screen. On wide screens the image sits next to the description, rating and tags, the times are shown as chips, and the ingredients stay visible in a left column while you scroll through the numbered steps. On narrow screens everything stacks in a single column. The content width is capped at 1200 px; to change it, define the `--mealie-dialog-content-max-width` variable in your theme:
@@ -458,8 +483,6 @@ Any action works, for example `media_player.play_media` with a sound file or `no
 ### Not available yet
 
 Some features need data or actions that the Home Assistant Mealie integration does not expose yet, so the cards cannot offer them: cookbooks, marking a recipe as cooked, opening a recipe by voice and AI-assisted import.
-
-Nutrition facts are provided by the integration since Home Assistant 2026.10.0, but the cards do not display them yet.
 
 ### Get Help
 

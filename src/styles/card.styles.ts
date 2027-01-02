@@ -715,6 +715,55 @@ export const cardStyles = css`
     white-space: pre-line;
   }
 
+  .recipe-notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ha-space-2, 8px);
+  }
+
+  .recipe-note {
+    padding: var(--ha-space-2, 8px) var(--ha-space-3, 12px);
+    border-inline-start: 3px solid var(--primary-color);
+    border-radius: var(--ha-border-radius-sm, 4px);
+    background: var(--secondary-background-color);
+    color: var(--primary-text-color);
+    font-size: var(--ha-font-size-m, 14px);
+    line-height: var(--ha-line-height-normal, 1.6);
+  }
+
+  .recipe-note-text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .recipe-nutrition {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    column-gap: var(--ha-space-6, 24px);
+    margin: 0;
+  }
+
+  .recipe-nutrient {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ha-space-2, 8px);
+    padding: var(--ha-space-1, 4px) 0;
+    border-bottom: 1px solid var(--divider-color);
+    font-size: var(--ha-font-size-m, 14px);
+  }
+
+  .recipe-nutrient dt {
+    color: var(--secondary-text-color);
+  }
+
+  .recipe-nutrient dd {
+    margin: 0;
+    color: var(--primary-text-color);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
   @container recipe-detail (min-width: 720px) {
     .recipe-hero {
       flex-direction: row;
@@ -754,6 +803,7 @@ export const cardStyles = css`
       grid-template-columns: minmax(260px, 1fr) 2fr;
       align-items: start;
       gap: var(--ha-space-8, 32px);
+      scrollbar-width: none;
     }
 
     .two-columns .recipe-ingredients-section {
